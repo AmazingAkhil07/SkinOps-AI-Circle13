@@ -1,0 +1,7 @@
+{
+  "name": "SkinOps",
+  "description": "Men's Skin Performance Decision Engine. A tactical, clinical decision support console for routine optimization and zone-based analysis.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

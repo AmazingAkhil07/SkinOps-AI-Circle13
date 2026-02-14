@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Global styles */
+@layer base {
+  body {
+    @apply bg-black text-gray-300 m-0 overflow-x-hidden;
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+@layer components {
+  .neon-text {
+    text-shadow: 0 0 10px rgba(0, 255, 65, 0.7), 0 0 20px rgba(0, 255, 65, 0.2);
+  }
+
+  .crt-overlay {
+    @apply fixed top-0 left-0 w-full h-full pointer-events-none z-[100];
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.05) 50%), 
+                linear-gradient(90deg, rgba(255, 0, 0, 0.01), rgba(0, 255, 0, 0.01), rgba(0, 0, 155, 0.01));
+    background-size: 100% 4px, 4px 100%;
+  }
+
+  .scanline {
+    @apply fixed top-0 left-0 w-full h-1/4 pointer-events-none z-[101];
+    background: linear-gradient(to bottom, transparent, rgba(0, 255, 65, 0.04), transparent);
+  }
+
+  .ticker-wrapper {
+    @apply flex overflow-hidden whitespace-nowrap w-full items-center;
+    mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+  }
+
+  .ticker-track {
+    @apply flex flex-row w-max whitespace-nowrap;
+    animation: marquee-horizontal 80s linear infinite;
+    will-change: transform;
+  }
+
+  .ticker-item {
+    @apply flex-shrink-0 inline-block whitespace-nowrap;
+    padding-right: 80px;
+  }
+
+  .snap-container {
+    @apply h-screen overflow-y-scroll;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+  
+  .snap-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snap-section {
+    @apply h-screen relative;
+    scroll-snap-align: start;
+    flex-shrink: 0;
+  }
+}
+
+@keyframes marquee-horizontal {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-33.33%); }
+}

@@ -1,0 +1,300 @@
+
+// @ts-nocheck
+import React, { useRef, useMemo, useState, useEffect, Suspense } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { 
+  OrbitControls, 
+  PerspectiveCamera, 
+  Grid, 
+  ContactShadows, 
+  Html, 
+  useGLTF
+} from '@react-three/drei';
+import * as THREE from 'three';
+import { Target, Activity, Zap, Info, ShieldCheck, AlertCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { ZoneStatus, ShapeParameters } from '../types.ts';
+
+const FACE_MODEL_URL = 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb';
+const BODY_MODEL_URL = 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/gltf/Xbot.glb';
+
+const ZonalScoreTag = ({ position, name, score, status, isSelected }: { position: [number, number, number], name: string, score: number, status: string, isSelected: boolean }) => {
+  const color = status === 'Critical' ? '#ff0033' : status === 'Monitor' ? '#ffcc00' : '#00ff41';
+  
+  // Only show the diagnostic box if this specific zone is selected
+  if (!isSelected) return null;
+
+  return (
+    <Html position={position} center distanceFactor={10}>
+      <div className="flex flex-col items-center pointer-events-auto cursor-help animate-in zoom-in duration-300">
+        <div 
+          className="px-4 py-2 bg-black/95 border-t-2 font-mono text-[9px] font-black uppercase tracking-widest whitespace-nowrap shadow-[0_0_40px_rgba(0,0,0,0.8)] border-tactical-accent"
+          style={{ borderTopColor: color }}
+        >
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between gap-6 items-center">
+              <span className="text-white">{name}</span>
+              <span style={{ color }}>{score}%</span>
+            </div>
+            <div className="flex items-center gap-1.5 mt-1 border-t border-white/10 pt-1">
+               {status === 'Critical' ? <AlertCircle size={10} className="text-tactical-alert" /> : 
+                status === 'Monitor' ? <AlertTriangle size={10} className="text-tactical-warning" /> : 
+                <CheckCircle2 size={10} className="text-tactical-accent" />}
+               <span className="text-[7px]" style={{ color }}>
+                 IDENTIFIED: {status.toUpperCase()}
+               </span>
+            </div>
+          </div>
+        </div>
+        <div className="w-[1px] h-10 bg-gradient-to-b from-tactical-accent to-transparent"></div>
+      </div>
+    </Html>
+  );
+};
+
+const StabilityLegend = () => (
+  <div className="absolute bottom-4 right-4 md:bottom-8 md:right-8 bg-black/80 border border-tactical-border/50 p-3 font-mono text-[8px] space-y-1.5 backdrop-blur-md">
+     <div className="text-tactical-dim font-black uppercase tracking-widest mb-1 pb-1 border-b border-white/5">DIAGNOSTIC_HEATMAP</div>
+     <div className="flex items-center gap-3">
+        <div className="w-2 h-2 bg-tactical-accent rounded-full shadow-[0_0_5px_#00ff41]" />
+        <span className="text-white/80">OPTIMAL (SAFE)</span>
+     </div>
+     <div className="flex items-center gap-3">
+        <div className="w-2 h-2 bg-tactical-warning rounded-full shadow-[0_0_5px_#ffcc00]" />
+        <span className="text-white/80">MODERATE (MONITOR)</span>
+     </div>
+     <div className="flex items-center gap-3">
+        <div className="w-2 h-2 bg-tactical-alert rounded-full shadow-[0_0_5px_#ff0033]" />
+        <span className="text-white/80">EXTREME (INTERVENE)</span>
+     </div>
+  </div>
+);
+
+const BioMeshRenderer = ({ model, zones, layers, textureUrl, mode, isAnalyzed, timeline, selectedZone, onZoneClick }: any) => {
+  const meshRef = useRef<THREE.Group>(null);
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  const timeRef = useRef(0);
+
+  useEffect(() => {
+    if (textureUrl) {
+      new THREE.TextureLoader().load(textureUrl, (tex) => {
+        tex.flipY = false;
+        setTexture(tex);
+      });
+    }
+  }, [textureUrl]);
+
+  const tacticalMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: texture ? 0xffffff : 0x222222,
+      map: texture,
+      metalness: 0.2,
+      roughness: 0.7,
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0.1,
+    });
+
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = { value: 0 };
+      shader.uniforms.uIsAnalyzed = { value: isAnalyzed ? 1.0 : 0.0 };
+      
+      const getZoneData = (name: string) => {
+        const z = zones.find((z: any) => z.name.toLowerCase().includes(name.toLowerCase()));
+        return { 
+          val: z ? z.value / 100 : 1.0, 
+          status: z ? z.status : 'Optimal' 
+        };
+      };
+      
+      const f = getZoneData('forehead');
+      const n = getZoneData('t-zone');
+      const c = getZoneData('cheeks');
+      const j = getZoneData('jaw');
+
+      shader.uniforms.uForehead = { value: f.val };
+      shader.uniforms.uNose = { value: n.val };
+      shader.uniforms.uCheeks = { value: c.val };
+      shader.uniforms.uJaw = { value: j.val };
+
+      shader.vertexShader = `
+        varying vec3 vLocalPosition;
+        ${shader.vertexShader}
+      `.replace(`#include <begin_vertex>`, `#include <begin_vertex>\nvLocalPosition = position;`);
+
+      shader.fragmentShader = `
+        uniform float uTime;
+        uniform float uIsAnalyzed;
+        uniform float uForehead;
+        uniform float uNose;
+        uniform float uCheeks;
+        uniform float uJaw;
+        varying vec3 vLocalPosition;
+        ${shader.fragmentShader}
+      `.replace(
+        `#include <dithering_fragment>`,
+        `#include <dithering_fragment>
+        if (uIsAnalyzed > 0.5) {
+          vec3 diagnostic = vec3(0.1, 0.1, 0.1); // Base slate
+          float pulse = sin(uTime * 2.0) * 0.1 + 0.9;
+          
+          float intensity = 0.0;
+          vec3 healthColor = vec3(0.0, 1.0, 0.2); // Default Green
+
+          // Face Zonal Logic
+          if(vLocalPosition.y > 0.35) {
+             intensity = 1.0 - uForehead;
+             healthColor = mix(vec3(0.0, 1.0, 0.2), vec3(1.0, 0.0, 0.2), intensity);
+          } else if(abs(vLocalPosition.x) < 0.2 && vLocalPosition.z > 0.35) {
+             intensity = 1.0 - uNose;
+             healthColor = mix(vec3(0.0, 1.0, 0.2), vec3(1.0, 0.0, 0.2), intensity);
+          } else if(abs(vLocalPosition.x) > 0.25 && vLocalPosition.y < 0.3 && vLocalPosition.y > -0.4) {
+             intensity = 1.0 - uCheeks;
+             healthColor = mix(vec3(0.0, 1.0, 0.2), vec3(1.0, 0.0, 0.2), intensity);
+          } else if(vLocalPosition.y < -0.4) {
+             intensity = 1.0 - uJaw;
+             healthColor = mix(vec3(0.0, 1.0, 0.2), vec3(1.0, 0.0, 0.2), intensity);
+          }
+
+          diagnostic = healthColor * pulse;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, diagnostic, 0.4);
+        }
+        `
+      );
+      mat.userData.shader = shader;
+    };
+    return mat;
+  }, [texture, zones, isAnalyzed, mode, timeline]);
+
+  useFrame((state, delta) => {
+    timeRef.current += delta;
+    if (tacticalMaterial.userData.shader) {
+      tacticalMaterial.userData.shader.uniforms.uTime.value = timeRef.current;
+    }
+  });
+
+  const scene = useMemo(() => {
+    if (!model?.scene) return null;
+    const cloned = model.scene.clone();
+    const box = new THREE.Box3().setFromObject(cloned);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    
+    const isMobile = window.innerWidth < 768;
+    const targetHeight = mode === 'FACE' ? (isMobile ? 1.4 : 1.6) : (isMobile ? 2.8 : 3.2);
+    const scaleFactor = targetHeight / size.y;
+    cloned.scale.setScalar(scaleFactor);
+    cloned.position.sub(center.multiplyScalar(scaleFactor));
+    
+    cloned.position.y = mode === 'FACE' ? (isMobile ? 0.35 : 0.2) : (isMobile ? -1.0 : -1.2); 
+
+    cloned.traverse((child: any) => {
+      if (child.isMesh) {
+        child.material = tacticalMaterial;
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    return cloned;
+  }, [model, tacticalMaterial, mode]);
+
+  const labels = useMemo(() => {
+    if (!isAnalyzed) return null;
+    return zones.map(z => {
+      let pos: [number, number, number] = [0, 0, 0];
+      const n = z.name.toLowerCase();
+      
+      if (mode === 'FACE') {
+        if (n.includes('forehead')) pos = [0, 1.1, 0.4];
+        else if (n.includes('t-zone') || n.includes('nasal')) pos = [0, 0.7, 0.7];
+        else if (n.includes('eyes')) pos = [0.4, 0.8, 0.5];
+        else if (n.includes('cheeks')) pos = [0.55, 0.6, 0.5];
+        else if (n.includes('jaw')) pos = [0, 0.1, 0.6];
+      } else {
+        if (n.includes('neck')) pos = [0, 1.4, 0.3];
+        else if (n.includes('chest')) pos = [0, 0.8, 0.4];
+        else if (n.includes('arms')) pos = [0.6, 0.7, 0.2];
+        else if (n.includes('legs')) pos = [0.3, -1.0, 0.2];
+        else if (n.includes('back')) pos = [0, 0.8, -0.4];
+      }
+      
+      if (pos[0] === 0 && pos[1] === 0 && !n.includes('chest') && !n.includes('neck')) return null;
+      const isSelected = selectedZone === z.name;
+      return <ZonalScoreTag key={z.id} position={pos} name={z.name} score={z.value} status={z.status} isSelected={isSelected} />;
+    });
+  }, [isAnalyzed, zones, mode, selectedZone]);
+
+  return (
+    <group 
+      groupName="BIO_STAGE" 
+      onClick={(e) => {
+        // Simple raycasting mock - in a full implementation we'd check intersected object name
+        e.stopPropagation();
+      }}
+    >
+      {scene && <primitive object={scene} />}
+      {labels}
+    </group>
+  );
+};
+
+const AnatomyCore = (props: any) => {
+  const url = props.mode === 'FACE' ? FACE_MODEL_URL : BODY_MODEL_URL;
+  const { scene } = useGLTF(url);
+  return <BioMeshRenderer {...props} model={{ scene }} />;
+};
+
+const TelemetryOverlay = ({ isAnalyzed, timeline }: { isAnalyzed: boolean, timeline: number }) => (
+  <div className="absolute inset-0 pointer-events-none z-10 p-3 md:p-6 flex flex-col justify-between font-mono text-[9px]">
+    <div className="flex justify-between items-start">
+      <div className="flex flex-col gap-1">
+        <div className="text-tactical-accent font-black tracking-[0.5em] uppercase flex items-center gap-2">
+          <Target size={14} className="animate-pulse" /> PROJECTION_HUD_ACTIVE
+        </div>
+        <div className="text-white/40 uppercase tracking-widest flex items-center gap-2">
+          {isAnalyzed ? <ShieldCheck size={10} className="text-tactical-accent" /> : <Activity size={10} />}
+          STATE: {isAnalyzed ? `DIAGNOSTIC_HEATMAP_LOCKED` : 'IDLE'}
+        </div>
+      </div>
+    </div>
+    {isAnalyzed && <StabilityLegend />}
+  </div>
+);
+
+export const BioDigitalSimulator: React.FC<any> = (props) => {
+  const isAnalyzed = props.zones.length > 0;
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
+  return (
+    <div className="w-full h-full relative bg-[#010101] overflow-hidden group/canvas rounded-sm border border-tactical-border/30">
+      <Canvas shadows dpr={[1, 2]}>
+        <PerspectiveCamera makeDefault position={[0, 1, isMobile ? 12 : 9]} fov={35} />
+        <OrbitControls 
+          enablePan={false} 
+          minPolarAngle={Math.PI / 6} 
+          maxPolarAngle={Math.PI / 1.5} 
+          minDistance={props.mode === 'FACE' ? (isMobile ? 5 : 4) : (isMobile ? 8 : 6)}
+          maxDistance={props.mode === 'FACE' ? (isMobile ? 18 : 14) : (isMobile ? 30 : 25)}
+          autoRotate={!isAnalyzed}
+          autoRotateSpeed={0.5}
+        />
+        
+        <ambientLight intensity={0.8} />
+        <directionalLight position={[5, 10, 5]} intensity={1.5} castShadow />
+        <pointLight position={[-5, 5, -5]} intensity={1.5} color="#00ff41" />
+        <spotLight position={[0, 15, 0]} intensity={1.2} penumbra={1} angle={0.4} color="#60a5fa" />
+
+        <Suspense fallback={<Html center><div className="flex flex-col items-center gap-4"><div className="w-48 h-1 bg-white/5 overflow-hidden"><div className="h-full bg-tactical-accent animate-loading" /></div><span className="text-tactical-accent font-mono animate-pulse uppercase tracking-[0.8em] text-[10px]">SYNCING_HEATMAP...</span></div></Html>}>
+          <AnatomyCore {...props} isAnalyzed={isAnalyzed} />
+        </Suspense>
+
+        <ContactShadows opacity={0.7} scale={20} blur={3.0} far={15} color="#000000" />
+        <Grid position={[0, -1.01, 0]} infiniteGrid fadeDistance={50} cellColor="#0a0a0a" sectionColor="#00ff41" opacity={0.15} />
+      </Canvas>
+      <TelemetryOverlay isAnalyzed={isAnalyzed} timeline={props.timeline} />
+      <div className="absolute top-4 right-4 pointer-events-none font-mono text-[7px] text-tactical-dim text-right">
+        INTERACT: ORBIT TO ROTATE<br/>CLICK ZONE TO ANALYZE
+      </div>
+    </div>
+  );
+};
