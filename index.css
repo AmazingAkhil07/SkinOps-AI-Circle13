@@ -1,50 +1,97 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-tactical-bg: #000000;
+  --color-tactical-panel: #0d0d0d;
+  --color-tactical-border: #222222;
+  --color-tactical-accent: #00ff41;
+  --color-tactical-dim: #555555;
+  --color-tactical-alert: #ff0033;
+  --color-tactical-warning: #ffcc00;
+
+  --animate-pulse-fast: pulse 0.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-pulse-slow: pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-flicker: flicker 0.15s linear infinite;
+  --animate-scan: scan 8s linear infinite;
+  --animate-loading: loading 2s infinite;
+  --animate-data-scroll-fast: data-scroll 12s linear infinite;
+  --animate-data-scroll-slow: data-scroll 30s linear infinite;
+  --animate-scanline: scanline 10s linear infinite;
+  --animate-blink: blink 1s infinite;
+  --animate-fade-in: fade-in 0.3s ease-in;
+}
 
 /* Global styles */
 @layer base {
   body {
-    @apply bg-black text-gray-300 m-0 overflow-x-hidden;
-    font-family: 'Inter', sans-serif;
+    background-color: black;
+    color: #d1d5db; /* gray-300 fallback */
+    margin: 0;
+    overflow-x: hidden;
+    font-family: var(--font-sans);
   }
 }
 
 @layer components {
   .neon-text {
-    text-shadow: 0 0 10px rgba(0, 255, 65, 0.7), 0 0 20px rgba(0, 255, 65, 0.2);
+    text-shadow: 0 0 5px rgba(0, 255, 65, 0.4);
   }
 
   .crt-overlay {
-    @apply fixed top-0 left-0 w-full h-full pointer-events-none z-[100];
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 100;
     background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.05) 50%), 
                 linear-gradient(90deg, rgba(255, 0, 0, 0.01), rgba(0, 255, 0, 0.01), rgba(0, 0, 155, 0.01));
     background-size: 100% 4px, 4px 100%;
   }
 
   .scanline {
-    @apply fixed top-0 left-0 w-full h-1/4 pointer-events-none z-[101];
-    background: linear-gradient(to bottom, transparent, rgba(0, 255, 65, 0.04), transparent);
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 25%;
+    pointer-events: none;
+    z-index: 101;
+    background: linear-gradient(to bottom, transparent, rgba(0, 255, 65, 0.02), transparent);
   }
 
   .ticker-wrapper {
-    @apply flex overflow-hidden whitespace-nowrap w-full items-center;
+    display: flex;
+    overflow: hidden;
+    white-space: nowrap;
+    width: 100%;
+    align-items: center;
     mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
   }
 
   .ticker-track {
-    @apply flex flex-row w-max whitespace-nowrap;
+    display: flex;
+    flex-direction: row;
+    width: max-content;
+    white-space: nowrap;
     animation: marquee-horizontal 80s linear infinite;
     will-change: transform;
   }
 
   .ticker-item {
-    @apply flex-shrink-0 inline-block whitespace-nowrap;
+    flex-shrink: 0;
+    display: inline-block;
+    white-space: nowrap;
     padding-right: 80px;
   }
 
   .snap-container {
-    @apply h-screen overflow-y-scroll;
+    height: 100vh;
+    overflow-y: scroll;
     scroll-snap-type: y mandatory;
     scroll-behavior: smooth;
     scrollbar-width: none;
@@ -55,7 +102,8 @@
   }
 
   .snap-section {
-    @apply h-screen relative;
+    height: 100vh;
+    position: relative;
     scroll-snap-align: start;
     flex-shrink: 0;
   }
@@ -64,4 +112,35 @@
 @keyframes marquee-horizontal {
   0% { transform: translateX(0); }
   100% { transform: translateX(-33.33%); }
+}
+
+@keyframes scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+@keyframes data-scroll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(0, -50%, 0); }
+}
+
+@keyframes loading {
+  0% { opacity: 0.5; }
+  50% { opacity: 1; }
+  100% { opacity: 0.5; }
+}
+
+@keyframes scanline {
+  0% { transform: translate3d(0, -100%, 0); }
+  100% { transform: translate3d(0, 100%, 0); }
+}
+
+@keyframes blink {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0; }
+}
+
+@keyframes fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }

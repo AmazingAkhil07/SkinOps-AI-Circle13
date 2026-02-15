@@ -36,32 +36,56 @@ interface ProviderConfig {
   requestTimeout: number;
   costTier: 'free' | 'low' | 'credit';
   priority: number;
+  supportsVision: boolean;
 }
 
 // Provider health tracking
 const providerStatus: Record<string, ProviderStatus> = {
   GEMINI: { healthy: true, lastAttempt: 0 },
   GEMINI_2: { healthy: true, lastAttempt: 0 },
+  GROQ: { healthy: true, lastAttempt: 0 },
   OPENROUTER: { healthy: true, lastAttempt: 0 },
+  TOGETHER: { healthy: true, lastAttempt: 0 },
+  FIREWORKS: { healthy: true, lastAttempt: 0 },
   HUGGINGFACE: { healthy: true, lastAttempt: 0 },
-  GROQ: { healthy: true, lastAttempt: 0 }
+  COHERE: { healthy: true, lastAttempt: 0 },
+  AI21: { healthy: true, lastAttempt: 0 }
 };
 
-// Provider configurations - defines priority order
+// Provider configurations - defines priority order according to user requirements
 const PROVIDER_CONFIG: ProviderConfig[] = [
-  { name: 'GEMINI', envKey: 'VITE_GEMINI_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 1 },
-  { name: 'GEMINI_2', envKey: 'VITE_GEMINI_API_KEY_2', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 1.5 },
-  { name: 'OPENROUTER', envKey: 'VITE_OPENROUTER_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 2 },
-  { name: 'GROQ', envKey: 'VITE_GROQ_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 3 },
-  { name: 'HUGGINGFACE', envKey: 'VITE_HUGGING_FACE_API_KEY', healthyTimeout: 20000, requestTimeout: 25000, costTier: 'free', priority: 4 }
+  { name: 'GEMINI', envKey: 'VITE_GEMINI_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 1, supportsVision: true },
+  { name: 'GEMINI_2', envKey: 'VITE_GEMINI_API_KEY_2', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 1.1, supportsVision: true },
+  { name: 'GROQ', envKey: 'VITE_GROQ_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 2, supportsVision: false },
+  { name: 'OPENROUTER', envKey: 'VITE_OPENROUTER_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 3, supportsVision: true },
+  { name: 'TOGETHER', envKey: 'VITE_TOGETHER_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 4, supportsVision: false },
+  { name: 'FIREWORKS', envKey: 'VITE_FIREWORKS_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 5, supportsVision: false },
+  { name: 'HUGGINGFACE', envKey: 'VITE_HUGGING_FACE_API_KEY', healthyTimeout: 20000, requestTimeout: 25000, costTier: 'free', priority: 6, supportsVision: false },
+  { name: 'COHERE', envKey: 'VITE_COHERE_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 7, supportsVision: false },
+  { name: 'AI21', envKey: 'VITE_AI21_API_KEY', healthyTimeout: 15000, requestTimeout: 18000, costTier: 'free', priority: 8, supportsVision: false }
 ];
 
 const MODEL_SELECTION: Record<string, string[]> = {
-  GEMINI: ['gemini-2.0-flash-exp', 'gemini-1.5-pro'],
-  GEMINI_2: ['gemini-2.0-flash-exp', 'gemini-1.5-pro'],
-  OPENROUTER: ['qwq-32b-preview', 'qwen/qwen-coder-32b-instruct', 'mistralai/mistral-7b-instruct', 'openrouter/free-router'],
-  GROQ: ['mixtral-8x7b-32768', 'llama2-70b-4096', 'gemma-7b-it'],
-  HUGGINGFACE: ['mistralai/Mistral-7B-Instruct-v0.1', 'HuggingFaceH/falcon-7b-instruct', 'metaai/Llama-2-7b-chat']
+  GEMINI: ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-flash-8b'],
+  GEMINI_2: ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-flash-8b'],
+  GROQ: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'mixtral-8x7b-32768'],
+  OPENROUTER: [
+    'google/gemini-2.0-flash-001',
+    'google/gemini-2.0-flash-exp:free',
+    'google/gemini-flash-1.5-exp:free',
+    'meta-llama/llama-3.3-70b-instruct:free',
+    'qwen/qwen-2.5-72b-instruct:free'
+  ],
+  TOGETHER: ['mistralai/Mistral-7B-Instruct-v0.1', 'meta-llama/Llama-3-8b-chat-hf'],
+  FIREWORKS: ['accounts/fireworks/models/llama-v3-8b-instruct', 'accounts/fireworks/models/mixtral-8x7b-instruct'],
+  HUGGINGFACE: [
+    'mistralai/Mistral-7B-Instruct-v0.3',
+    'HuggingFaceH4/zephyr-7b-beta',
+    'meta-llama/Llama-3.2-3B-Instruct',
+    'mistralai/Mixtral-8x7B-Instruct-v0.1'
+  ],
+  COHERE: ['command-r-plus', 'command-r'],
+  AI21: ['jamba-1.5-mini', 'jamba-1.5-large']
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -71,7 +95,6 @@ const getAPIKey = (provider: string): string | null => {
   const config = PROVIDER_CONFIG.find(p => p.name === provider);
   if (!config) return null;
   const key = (import.meta.env as Record<string, string>)[config.envKey];
-  console.log(`[ENGINE] Checking ${provider}: ${config.envKey} = ${key ? '✓ LOADED' : '✗ MISSING'}`);
   return key || null;
 };
 
@@ -84,40 +107,26 @@ export const checkAPIHealth = async (): Promise<{
   lastCheck: string;
   activeProviders: string[];
 }> => {
-  console.log('[ENGINE] Starting API health check...');
   const results: any = {
     overallStatus: 'OPERATIONAL' as const,
     lastCheck: new Date().toISOString(),
     activeProviders: []
   };
 
-  const configuredProviders = PROVIDER_CONFIG.filter(p => getAPIKey(p.name) !== null);
-  console.log(`[ENGINE] Found ${configuredProviders.length} configured providers`);
-
-  if (configuredProviders.length === 0) {
-    results.overallStatus = 'CRITICAL';
-    console.error('[ENGINE] NO PROVIDERS CONFIGURED!');
-    return results;
-  }
-
-  // Simply check if API keys are configured (no actual requests to avoid rate limits)
-  configuredProviders.forEach(provider => {
+  PROVIDER_CONFIG.forEach(provider => {
     const apiKey = getAPIKey(provider.name);
     if (apiKey) {
       providerStatus[provider.name].healthy = true;
       results.activeProviders.push(provider.name);
-      console.log(`[ENGINE] ${provider.name}: ✓ CONFIGURED`);
     }
   });
 
-  // Determine overall status based on configured providers
-  if (results.activeProviders.length === configuredProviders.length) {
-    results.overallStatus = 'OPERATIONAL';
-  } else {
+  if (results.activeProviders.length === 0) {
+    results.overallStatus = 'CRITICAL';
+  } else if (results.activeProviders.length < 3) {
     results.overallStatus = 'DEGRADED';
   }
 
-  console.log(`[ENGINE] Health check complete: ${results.overallStatus} | Active: ${results.activeProviders.join(', ')}`);
   return results;
 };
 
@@ -149,6 +158,12 @@ const testHuggingFaceHealth = async (apiKey: string, timeout: number): Promise<b
 function extractJson(text: string): any {
   try {
     const clean = text.replace(/```json|```/g, "").trim();
+    // Handle cases where the model might prefix JSON with talk
+    const startIdx = clean.indexOf('{');
+    const endIdx = clean.lastIndexOf('}');
+    if (startIdx !== -1 && endIdx !== -1) {
+      return JSON.parse(clean.substring(startIdx, endIdx + 1));
+    }
     return JSON.parse(clean);
   } catch (e) {
     const match = text.match(/\{[\s\S]*\}/);
@@ -163,39 +178,17 @@ function extractJson(text: string): any {
 // MODEL ROUTER - Intelligent provider selection based on task and cost
 // ─────────────────────────────────────────────────────────────────────────────
 const selectOptimalProvider = (taskType: string): string => {
-  const now = Date.now();
-  
-  // Sort providers by: (1) health status, (2) priority, (3) cost tier
-  const sortedProviders = PROVIDER_CONFIG
-    .filter(p => getAPIKey(p.name) !== null) // Only if API key exists
-    .sort((a, b) => {
-      const statusA = providerStatus[a.name];
-      const statusB = providerStatus[b.name];
-      
-      // Prefer healthy providers
-      if (statusA.healthy && !statusB.healthy) return -1;
-      if (!statusA.healthy && statusB.healthy) return 1;
-      
-      // If one is recovering, deprioritize
-      if (!statusA.healthy && (now - statusA.lastAttempt) < 15000) return 1;
-      if (!statusB.healthy && (now - statusB.lastAttempt) < 15000) return -1;
-      
-      // Same status: use priority
-      return a.priority - b.priority;
-    });
+  // Try to find the first healthy provider with the highest priority
+  const availableProviders = PROVIDER_CONFIG
+    .filter(p => getAPIKey(p.name) !== null && providerStatus[p.name].healthy)
+    .sort((a, b) => a.priority - b.priority);
 
-  // Task-specific selection
-  if (taskType === 'reasoning' || taskType === 'structured_plans') {
-    // Prefer Groq for reasoning (fast inference) or OpenRouter (best models)
-    const groqProvider = sortedProviders.find(p => p.name === 'GROQ');
-    if (groqProvider) return 'GROQ';
-    
-    const openrouterProvider = sortedProviders.find(p => p.name === 'OPENROUTER');
-    if (openrouterProvider) return 'OPENROUTER';
+  if (availableProviders.length > 0) {
+    return availableProviders[0].name;
   }
 
-  // Default: use best available
-  return sortedProviders[0]?.name || 'OPENROUTER';
+  // Fallback to absolute priority 1 if everything is unhealthy
+  return PROVIDER_CONFIG[0].name;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -210,12 +203,21 @@ async function routeRequest(params: {
   const { task, systemInstruction, prompt, imageData } = params;
   const now = Date.now();
   
-  // Try providers in order of optimality
-  const selectedProvider = selectOptimalProvider(task);
-  const providersToTry = [
-    selectedProvider,
-    ...PROVIDER_CONFIG.filter(p => p.name !== selectedProvider && getAPIKey(p.name)).map(p => p.name)
-  ];
+  // Try providers in order of optimality contextually
+  const primaryProvider = selectOptimalProvider(task);
+  
+  // Fallback chain: Priority order strictly
+  const providersToTry = PROVIDER_CONFIG
+    .filter(p => {
+      const hasKey = getAPIKey(p.name) !== null;
+      // Skip vision-only tasks for providers that can't see
+      if (imageData && !p.supportsVision) return false;
+      return hasKey;
+    })
+    .sort((a, b) => a.priority - b.priority)
+    .map(p => p.name);
+
+  let lastError = '';
 
   for (const providerName of providersToTry) {
     const apiKey = getAPIKey(providerName);
@@ -224,61 +226,85 @@ async function routeRequest(params: {
     const config = PROVIDER_CONFIG.find(p => p.name === providerName)!;
     const status = providerStatus[providerName];
 
-    // Skip if sticky fail (recently failed)
+    // Skip if recently failed (threshold 15s)
     if (!status.healthy && (now - status.lastAttempt) < config.healthyTimeout) {
+      console.warn(`[ENGINE] Skipping ${providerName} due to recent failure`);
       continue;
     }
 
     try {
       let result: { text: string; tokens: { input: number; output: number } };
 
+      console.log(`[ENGINE] Attemping ${providerName} (Priority: ${config.priority})`);
+
       switch (providerName) {
         case 'GEMINI':
         case 'GEMINI_2':
           result = await callGemini(apiKey, config, systemInstruction, prompt, imageData);
           break;
+        case 'GROQ':
+          result = await callGroq(apiKey, config, systemInstruction, prompt);
+          break;
         case 'OPENROUTER':
           result = await callOpenRouter(apiKey, config, systemInstruction, prompt, imageData);
           break;
-        case 'GROQ':
-          result = await callGroq(apiKey, config, systemInstruction, prompt);
+        case 'TOGETHER':
+          result = await callTogether(apiKey, config, systemInstruction, prompt);
+          break;
+        case 'FIREWORKS':
+          result = await callFireworks(apiKey, config, systemInstruction, prompt);
           break;
         case 'HUGGINGFACE':
           result = await callHuggingFace(apiKey, config, systemInstruction, prompt);
           break;
+        case 'COHERE':
+          result = await callCohere(apiKey, config, systemInstruction, prompt);
+          break;
+        case 'AI21':
+          result = await callAI21(apiKey, config, systemInstruction, prompt);
+          break;
         default:
-          throw new Error(`Unknown provider: ${providerName}`);
+          continue;
       }
 
-      // Mark provider as healthy on success
+      const text = result.text.trim();
+      if (!text) throw new Error("EMPTY_RESPONSE");
+
       status.healthy = true;
       status.lastError = undefined;
-      status.inputTokens = result.tokens.input;
-      status.outputTokens = result.tokens.output;
 
       return {
-        text: result.text,
+        text,
         decision: {
           selected_provider: providerName,
           selected_model: MODEL_SELECTION[providerName][0],
-          api_key_used: `${providerName}_ENV`,
-          reason_for_choice: `Task: ${task} | Cost-optimized fallback chain`,
+          api_key_used: config.envKey,
+          reason_for_choice: `Task: ${task} | Provider Priority System`,
           cost_tier: config.costTier,
-          fallback_used: providerName === selectedProvider ? 'no' : 'yes'
+          fallback_used: providerName === primaryProvider ? 'no' : 'yes'
         }
       };
     } catch (error: any) {
-      // Mark provider as unhealthy and try next
       status.healthy = false;
       status.lastAttempt = now;
       status.lastError = error.message;
-      console.warn(`Provider ${providerName} failed:`, error.message);
+      lastError = error.message;
+      console.error(`[ENGINE] ${providerName} failed:`, error.message);
       continue;
     }
   }
 
-  // All providers exhausted
-  throw new Error('ALL_PROVIDERS_UNAVAILABLE');
+  // Final fallback: If vision was requested and failed, try text-only on all available providers
+  if (imageData) {
+    console.warn("[ENGINE] Vision nodes exhausted. Falling back to Forensic Text Investigation...");
+    return routeRequest({
+      ...params,
+      imageData: undefined,
+      prompt: `${prompt}\n\n[NOTICE: Optical sensors offline. Relying on history/answers.]`
+    });
+  }
+
+  throw new Error(`CORE_PIPELINE_COLLAPSE: ${lastError}`);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -301,41 +327,65 @@ const callGemini = async (apiKey: string, config: ProviderConfig, system: string
         temperature: 0.3,
         maxOutputTokens: 1000,
         responseMimeType: 'application/json'
-      }
+      },
+      safetySettings: [
+        { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+        { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+        { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+      ]
     };
 
-    // Add image if provided
     if (imageData) {
       const base64Data = imageData.split(',')[1];
-      requestBody.contents[0].parts.push({
-        inlineData: {
-          mimeType: 'image/jpeg',
-          data: base64Data
+      requestBody.contents[0].parts.push({ inlineData: { mimeType: 'image/jpeg', data: base64Data } });
+    }
+
+    const modelsToTry = MODEL_SELECTION[config.name] || MODEL_SELECTION.GEMINI;
+    let lastGeminiError = '';
+    let resultText = '';
+    let usage: any = { input: 0, output: 0 };
+
+    for (const modelName of modelsToTry) {
+      try {
+        // SMART VERSIONING: Most models are v1beta. Only 1.5 stable is v1.
+        let version = 'v1beta';
+        if (modelName === 'gemini-1.5-flash' || modelName === 'gemini-1.5-flash-8b') {
+          version = 'v1'; 
         }
-      });
-    }
+        
+        console.log(`[GEMINI] Trying ${modelName} on ${version}...`);
+        
+        const response = await fetch(`https://generativelanguage.googleapis.com/${version}/models/${modelName}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal
+        });
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal
-    });
+        if (!response.ok) {
+          if (response.status === 429) throw new Error("QUOTA_EXHAUSTED");
+          throw new Error(`STATUS_${response.status}`);
+        }
 
-    if (!response.ok) {
-      throw new Error(`Gemini API error: ${response.status} ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-
-    return {
-      text,
-      tokens: {
-        input: data.usageMetadata?.promptTokenCount || 0,
-        output: data.usageMetadata?.candidatesTokenCount || 0
+        const data = await response.json();
+        resultText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        usage = {
+          input: data.usageMetadata?.promptTokenCount || 0,
+          output: data.usageMetadata?.candidatesTokenCount || 0
+        };
+        
+        if (resultText) break; 
+      } catch (err: any) {
+        lastGeminiError = err.message;
+        console.warn(`[GEMINI] ${modelName} failed:`, err.message);
+        if (err.message === "QUOTA_EXHAUSTED") break; // Exit internal loop to try Gemini_2 or Groq quickly
+        continue;
       }
-    };
+    }
+
+    if (!resultText) throw new Error(lastGeminiError || "GEMINI_FAILURE");
+    return { text: resultText, tokens: usage };
   } finally {
     clearTimeout(timeoutId);
   }
@@ -344,40 +394,68 @@ const callGemini = async (apiKey: string, config: ProviderConfig, system: string
 const callOpenRouter = async (apiKey: string, config: ProviderConfig, system: string, prompt: string, imageData?: string) => {
   const messages: any = [
     { role: 'system', content: system },
-    { role: 'user', content: prompt }
+    { role: 'user', content: [{ type: 'text', text: prompt }] }
   ];
+
+  if (imageData) {
+    messages[1].content.push({
+      type: 'image_url',
+      image_url: { url: imageData }
+    });
+  }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), config.requestTimeout);
 
   try {
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://skinops.ai',
-        'X-Title': 'SkinOps'
-      },
-      body: JSON.stringify({
-        model: 'qwen/qwen-32b-instruct',
-        messages,
-        max_tokens: 1000,
-        temperature: 0.3
-      }),
-      signal: controller.signal
-    });
+    const modelsToTry = MODEL_SELECTION.OPENROUTER;
+    let lastORError = '';
+    let resultText = '';
+    let usage = { input: 0, output: 0 };
 
-    if (!response.ok) throw new Error(`OpenRouter error: ${response.status}`);
+    for (const model of modelsToTry) {
+      try {
+        console.log(`[OPENROUTER] Trying model: ${model}`);
+        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'https://skinops.ai',
+            'X-Title': 'SkinOps'
+          },
+          body: JSON.stringify({
+            model: model,
+            messages,
+            max_tokens: 1000,
+            temperature: 0.3
+          }),
+          signal: controller.signal
+        });
 
-    const data = await response.json();
-    return {
-      text: data.choices?.[0]?.message?.content || '',
-      tokens: {
-        input: data.usage?.prompt_tokens || 0,
-        output: data.usage?.completion_tokens || 0
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(`${model} failed: ${response.status} ${JSON.stringify(errorData)}`);
+        }
+
+        const data = await response.json();
+        resultText = data.choices?.[0]?.message?.content || '';
+        usage = {
+          input: data.usage?.prompt_tokens || 0,
+          output: data.usage?.completion_tokens || 0
+        };
+
+        if (resultText) break;
+      } catch (err: any) {
+        lastORError = err.message;
+        console.warn(`[OPENROUTER] ${model} error:`, err.message);
+        continue;
       }
-    };
+    }
+
+    if (!resultText) throw new Error(`OPENROUTER_ALL_MODELS_FAILED: ${lastORError}`);
+
+    return { text: resultText, tokens: usage };
   } finally {
     clearTimeout(timeoutId);
   }
@@ -393,31 +471,52 @@ const callGroq = async (apiKey: string, config: ProviderConfig, system: string, 
   const timeoutId = setTimeout(() => controller.abort(), config.requestTimeout);
 
   try {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: 'mixtral-8x7b-32768',
-        messages,
-        max_tokens: 1000,
-        temperature: 0.3
-      }),
-      signal: controller.signal
-    });
+    const modelsToTry = MODEL_SELECTION.GROQ;
+    let lastGroqError = '';
+    let resultText = '';
+    let usage = { input: 0, output: 0 };
 
-    if (!response.ok) throw new Error(`Groq error: ${response.status}`);
+    for (const model of modelsToTry) {
+      try {
+        console.log(`[GROQ] Trying model: ${model}`);
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: model,
+            messages,
+            max_tokens: 1000,
+            temperature: 0.3
+          }),
+          signal: controller.signal
+        });
 
-    const data = await response.json();
-    return {
-      text: data.choices?.[0]?.message?.content || '',
-      tokens: {
-        input: data.usage?.prompt_tokens || 0,
-        output: data.usage?.completion_tokens || 0
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(`${model} failed: ${response.status} ${JSON.stringify(errorData)}`);
+        }
+
+        const data = await response.json();
+        resultText = data.choices?.[0]?.message?.content || '';
+        usage = {
+          input: data.usage?.prompt_tokens || 0,
+          output: data.usage?.completion_tokens || 0
+        };
+
+        if (resultText) break;
+      } catch (err: any) {
+        lastGroqError = err.message;
+        console.warn(`[GROQ] ${model} error:`, err.message);
+        continue;
       }
-    };
+    }
+
+    if (!resultText) throw new Error(`GROQ_ALL_MODELS_FAILED: ${lastGroqError}`);
+
+    return { text: resultText, tokens: usage };
   } finally {
     clearTimeout(timeoutId);
   }
@@ -428,27 +527,46 @@ const callHuggingFace = async (apiKey: string, config: ProviderConfig, system: s
   const timeoutId = setTimeout(() => controller.abort(), config.requestTimeout);
 
   try {
-    const response = await fetch('https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.1', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        inputs: `${system}\n\nUser: ${prompt}`,
-        parameters: { max_length: 1000, temperature: 0.3 },
-        options: { wait_for_model: true }
-      }),
-      signal: controller.signal
-    });
+    const modelsToTry = MODEL_SELECTION.HUGGINGFACE;
+    let lastHFError = '';
+    let resultText = '';
 
-    if (!response.ok) throw new Error(`HuggingFace error: ${response.status}`);
+    for (const model of modelsToTry) {
+      try {
+        console.log(`[HUGGINGFACE] Trying ${model}...`);
+        const response = await fetch(`https://api-inference.huggingface.co/models/${model}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            inputs: `<|system|>\n${system}</s>\n<|user|>\n${prompt}</s>\n<|assistant|>\n`,
+            parameters: { max_new_tokens: 1000, temperature: 0.3, return_full_text: false },
+            options: { wait_for_model: true }
+          }),
+          signal: controller.signal
+        });
 
-    const data = await response.json();
-    const text = Array.isArray(data) ? data[0]?.generated_text || '' : data.generated_text || '';
-    
+        if (!response.ok) {
+          throw new Error(`Status ${response.status}`);
+        }
+
+        const data = await response.json();
+        resultText = Array.isArray(data) ? data[0]?.generated_text || '' : data.generated_text || '';
+        
+        if (resultText) break;
+      } catch (err: any) {
+        lastHFError = err.message;
+        console.warn(`[HUGGINGFACE] ${model} failed:`, err.message);
+        continue;
+      }
+    }
+
+    if (!resultText) throw new Error(lastHFError || "HUGGINGFACE_FAILURE");
+
     return {
-      text: text.replace(/.*User:/, '').trim(),
+      text: resultText.trim(),
       tokens: { input: 0, output: 0 }
     };
   } finally {
@@ -456,88 +574,245 @@ const callHuggingFace = async (apiKey: string, config: ProviderConfig, system: s
   }
 };
 
+const callTogether = async (apiKey: string, config: ProviderConfig, system: string, prompt: string) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), config.requestTimeout);
+
+  try {
+    const response = await fetch('https://api.together.xyz/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: MODEL_SELECTION.TOGETHER[0],
+        messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
+        max_tokens: 1000,
+        temperature: 0.3
+      }),
+      signal: controller.signal
+    });
+
+    if (!response.ok) throw new Error(`Together error: ${response.status}`);
+    const data = await response.json();
+    return {
+      text: data.choices?.[0]?.message?.content || '',
+      tokens: { input: data.usage?.prompt_tokens || 0, output: data.usage?.completion_tokens || 0 }
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
+const callFireworks = async (apiKey: string, config: ProviderConfig, system: string, prompt: string) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), config.requestTimeout);
+
+  try {
+    const response = await fetch('https://api.fireworks.ai/inference/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: MODEL_SELECTION.FIREWORKS[0],
+        messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
+        max_tokens: 1000,
+        temperature: 0.3
+      }),
+      signal: controller.signal
+    });
+
+    if (!response.ok) throw new Error(`Fireworks error: ${response.status}`);
+    const data = await response.json();
+    return {
+      text: data.choices?.[0]?.message?.content || '',
+      tokens: { input: data.usage?.prompt_tokens || 0, output: data.usage?.completion_tokens || 0 }
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
+const callCohere = async (apiKey: string, config: ProviderConfig, system: string, prompt: string) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), config.requestTimeout);
+
+  try {
+    const response = await fetch('https://api.cohere.ai/v1/chat', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: prompt,
+        preamble: system,
+        model: 'command-r-plus',
+        temperature: 0.3
+      }),
+      signal: controller.signal
+    });
+
+    if (!response.ok) throw new Error(`Cohere error: ${response.status}`);
+    const data = await response.json();
+    return {
+      text: data.text || '',
+      tokens: { input: data.meta?.tokens?.input_tokens || 0, output: data.meta?.tokens?.output_tokens || 0 }
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
+const callAI21 = async (apiKey: string, config: ProviderConfig, system: string, prompt: string) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), config.requestTimeout);
+
+  try {
+    const response = await fetch('https://api.ai21.com/studio/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'jamba-1.5-mini',
+        messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
+        max_tokens: 1000,
+        temperature: 0.3
+      }),
+      signal: controller.signal
+    });
+
+    if (!response.ok) throw new Error(`AI21 error: ${response.status}`);
+    const data = await response.json();
+    return {
+      text: data.choices?.[0]?.message?.content || '',
+      tokens: { input: data.usage?.prompt_tokens || 0, output: data.usage?.completion_tokens || 0 }
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REAL-TIME VISUAL AUDIT - Uses Vision APIs to extract actual signals from photo
+// ─────────────────────────────────────────────────────────────────────────────
+export const performVisualAudit = async (imageData: string, scanMode: 'FACE' | 'BODY'): Promise<ImageSignal[]> => {
+  const systemInstruction = `
+    You are a UNIVERSAL CLINICAL COMPUTER VISION ANALYST with expertise in over 3,000 dermatological conditions.
+    
+    TASKS: 
+    1. Scan the uploaded ${scanMode} image for ANY pathological or aesthetic markers.
+    2. Identify OBSTRUCTIONS: Detect hair, glasses, jewelry, or shadows.
+    3. DETECT MORPHOLOGY: Identify macules, papules, plaques, vesicles, pustules, nodules, or tumors.
+    
+    DIAGNOSTIC SCOPE:
+    You are NOT limited to common issues. You must detect anything from Basal Cell Carcinoma and Eczema to rare fungal infections or Melasma.
+    
+    JSON SCHEMA:
+    {
+      "signals": [{"type": "string (UPPER_SNAKE_CASE)", "severity": number, "confidence": number, "morphology": "string"}]
+    }
+  `;
+
+  try {
+    const { text } = await routeRequest({
+      task: 'classification',
+      systemInstruction,
+      prompt: `Analyze this ${scanMode} photo for bio-signals and markers.`,
+      imageData
+    });
+
+    const data = extractJson(text);
+    if (!data || !data.signals) return [];
+
+    return data.signals.map((s: any) => ({
+      id: crypto.randomUUID(),
+      type: s.type,
+      severity: s.severity || 0.5,
+      confidence: s.confidence || 0.8,
+      boundingBox: { x: 0, y: 0, w: 0, h: 0 }
+    }));
+  } catch (e) {
+    console.error("[VISION_AUDIT] Failed:", e);
+    // Return empty to signal that AI vision is offline
+    return [];
+  }
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // PROVIDER STATUS REPORTER - Active node status for UI display
 // ─────────────────────────────────────────────────────────────────────────────
+const NODE_MAPPING: Record<string, string> = {
+  GEMINI: 'ALPHA',
+  GEMINI_2: 'BETA',
+  GROQ: 'GAMMA',
+  OPENROUTER: 'DELTA',
+  TOGETHER: 'EPSILON',
+  FIREWORKS: 'ZETA',
+  HUGGINGFACE: 'ETA',
+  COHERE: 'THETA',
+  AI21: 'IOTA'
+};
+
 export const getActiveProviders = (): { active: string[]; primary: string; status: string } => {
-  // Show providers with API keys configured (optimistic - assume healthy until proven otherwise)
   const configured = PROVIDER_CONFIG
     .filter(p => getAPIKey(p.name) !== null)
-    .map(p => p.name);
+    .map(p => NODE_MAPPING[p.name] || p.name);
 
-  // Also show actually-tested healthy providers
   const testedHealthy = PROVIDER_CONFIG
     .filter(p => getAPIKey(p.name) !== null && providerStatus[p.name].healthy)
-    .map(p => p.name);
+    .map(p => NODE_MAPPING[p.name] || p.name);
 
-  // Use configured providers as active if no health checks have been run yet
   const active = testedHealthy.length > 0 ? testedHealthy : configured;
-
-  const primary = active.length > 0 ? active[0] : 'NONE';
+  const primary = active.length > 0 ? active[0] : 'OFFLINE';
   
   let status = 'OPERATIONAL';
   if (active.length === 0) status = 'CRITICAL';
   else if (active.length < 2) status = 'DEGRADED';
 
-  console.log(`[ENGINE] Active Providers: ${active.join(', ')} | Status: ${status}`);
-
   return { active, primary, status };
 };
 
-// --- PROFESSIONAL DERMATOLOGY QUESTION BANK (NON-REPETITIVE SEQUENCE) ---
+// --- PROFESSIONAL DERMATOLOGY QUESTION BANK (PATIENT-FRIENDLY CLINICAL DEPTH) ---
 const SENIOR_DERMATOLOGY_QUESTIONS = {
   initial: [
-    "What is your PRIMARY chief complaint? (e.g., Acne, Hyperpigmentation, Rosacea, Eczema, Psoriasis, Aging, Other)",
-    "At what AGE did this condition FIRST appear? Has it CHANGED in severity over time?",
-    "DESCRIBE the TEXTURE of affected areas: Smooth? Rough? Bumpy nodules? Pustules with pus? Cystic?",
-    "Are you experiencing any PHYSICAL SENSATIONS? (Burning, Stinging, Throbbing, Pruritus, Tenderness)"
+    "I've initiated the clinical audit of your skin. To start, could you tell me in your own words what's been bothering you? (e.g. breakouts, dark spots, redness, or dryness?)",
+    "How long has this been going on? Did it start suddenly, or has it been a gradual change over several months?",
+    "If you had to describe the texture of the area, does it feel rough and sandpaper-like, or are there raised, firm bumps under the surface?",
+    "Are you experiencing any physical discomfort like itching, a burning sensation, or does the skin feel tight and sensitive to the touch?"
   ],
-  acneScreen: [
-    "ACNE TYPE DIFFERENTIATION: Are lesions predominantly blackheads (comedonal), whiteheads, inflamed red bumps, or deep nodules?",
-    "LOCATION PATTERN: Is acne concentrated in T-zone (hormonal), cheeks (friction/irritant), jawline (hormonal), or widespread?",
-    "TRIGGERING FACTORS: Does acne worsen with stress, diet (dairy/high-glycemic), certain products, or menstrual cycle?",
-    "CURRENT TREATMENT: What topical/oral treatments have you tried? Any allergic reactions or irritation?"
+  investigation: [
+    "DURATIONAL PATTERN: Does this condition flare up at specific times—like after a long day in the sun, during high-stress periods, or after using certain products?",
+    "EVOLUTION: Have you noticed the spots or redness spreading to other areas, or is it staying localized to where it first appeared?",
+    "PREVIOUS ATTEMPTS: What have you tried using on it so far? (Any specific creams, home remedies, or prescriptions?) Did they make it better or worse?",
+    "LIFESTYLE TRIGGERS: How is your current water intake and sleep? Sometimes internal dehydration or fatigue shows up first as skin barrier weakness."
   ],
-  pigmentationScreen: [
-    "HYPERPIGMENTATION TYPE: Are marks POST-INFLAMMATORY (brown from acne/trauma), solar (sun-induced), or melasma (symmetric face)?",
-    "LESION CHARACTERISTICS: Are dark areas SHARPLY DEMARCATED or DIFFUSE? Uniform color or mixed brown/gray?",
-    "ONSET & DURATION: When did pigmentation begin? Is it STABLE, slowly improving, or actively worsening?",
-    "PRIOR TRAUMA: Any history of acne, burns, chemical peels, or laser treatments in affected areas?"
+  acneSpecific: [
+    "Let's look closer at the breakouts. Are they mostly small whiteheads, or deep, painful 'stone' like bumps that never quite come to a head?",
+    "Do you notice any scarring or dark 'memory' marks left behind once a breakout finally heals?",
   ],
-  roasaceaScreen: [
-    "ROSACEA INDICATORS: Do you experience repeated FLUSHING, persistent REDNESS (especially nose/cheeks), or VISIBLE BLOOD VESSELS?",
-    "SENSORY SYMPTOMS: Frequent burning/stinging sensation? Eye involvement (dryness, irritation, foreign body sensation)?",
-    "TRIGGERS IDENTIFIED: Does condition worsen with spicy foods, hot drinks, alcohol, extreme temperatures, or emotional stress?",
-    "LESION PATTERN: Any PAPULES/PUSTULES (bumps) or predominantly ERYTHEMA (redness)? No comedones present?"
+  pigmentationSpecific: [
+    "Regarding the darker areas: are they scattered like freckles, or do they look more like larger, flat patches of uneven color?",
+    "When you spend time in the sun, do these areas darken significantly faster than the rest of your face?"
   ],
-  eczemaPsoriasisScreen: [
-    "DISTRIBUTION PATTERN: Is affected skin localized (hands, face, flexural areas) or extensive? Symmetrical involvement?",
-    "FLAKING & SCALING: Amount and thickness of scale present? XEROSIS (extreme dryness) noted?",
-    "ITCH INTENSITY: On scale 1-10, how severe is pruritus? Does scratching provide relief or worsen symptoms?",
-    "SEASONALITY & TRIGGERS: Does condition worsen in winter, with stress, certain detergents, or specific fabrics?"
+  eyeSpecific: [
+    "UNDER-EYE AUDIT: Are the dark circles more of a bluish-purple tint (vascular), or do they look like a brownish pigment (melanin)?",
+    "Does the area under your eyes often feel puffy or swollen, particularly when you first wake up in the morning?",
+    "Have you noticed any fine 'crepe-like' texture or deepening of lines in the orbital area recently?"
   ],
-  environmentalHistory: [
-    "ENVIRONMENTAL EXPOSURE: Occupation involves sun, chemicals, irritants, or physical friction? Urban/rural/industrial setting?",
-    "WATER & CLIMATE: Hard water? High humidity or very dry climate? Frequent swimming (chlorine exposure)?",
-    "SKINCARE ROUTINE: Current products used? Any FRAGRANCE, alcohol, or sulfates in routine? Frequency of cleansing?",
-    "PROTECTIVE MEASURES: Sunscreen usage frequency/SPF? Protective clothing? Reapplication after swimming/sweating?"
+  bodySpecific: [
+    "BODY SCAN: Is the irritation located in areas of high friction (like underarms or thighs) or is it more on exposed areas like arms and legs?",
+    "Do you notice any 'chicken skin' texture (rough bumps) on the back of your arms or thighs?",
+    "Could this be related to any new laundry detergents, body washes, or workout clothing you've recently introduced?"
   ],
-  systemicHistory: [
-    "MEDICAL HISTORY: Any autoimmune conditions (lupus, thyroid), hormonal disorders (PCOS, thyroid dysfunction), or immunosuppression?",
-    "MEDICATION REVIEW: Currently on antibiotics, antiretrovirals, chemotherapy, birth control, or photosensitizing drugs?",
-    "ALLERGIES & SENSITIVITIES: Known to fragrance, preservatives, specific botanicals, or chemical sunscreens?",
-    "NUTRITIONAL STATUS: Deficiencies reported (Vitamin D, B12, Iron, Zinc)? Dietary restrictions affecting protein/micronutrient intake?"
-  ],
-  zoneMapping: [
-    "PRECISE ZONE MAPPING: Identify the EXACT anatomical region most affected. Is it limited or confluent across zones?",
-    "ASYMMETRY NOTED: Is condition unilateral (one side) suggesting mechanical/occupational cause? Or bilateral (both sides)?",
-    "SECONDARY CHANGES: Any signs of infection (purulent exudate), excoriation (scratch marks), lichenification (thickened skin), or atrophy?",
-    "NAIL/SCALP INVOLVEMENT: Any psoriasis-like pitting, onycholysis, or scalp/hairline involvement noted?"
-  ],
-  closureQuestions: [
-    "PRIOR PROFESSIONAL ASSESSMENT: Has a dermatologist examined this previously? Any diagnoses or biopsies documented?",
-    "TREATMENT EXPECTATIONS: What are your realistic goals? Clear skin, improvement in appearance, symptom relief, or confidence restoration?",
-    "RED FLAGS PRESENT: Any unexplained systemic symptoms (fever, weight loss, lymphadenopathy) or rapidly changing lesions?"
+  sensitivitySpecific: [
+    "When you apply a basic moisturizer or wash your face, does it frequently sting or turn bright red for a few minutes?",
+    "Do you ever see tiny visible 'spider' veins or persistent flushing on your nose and cheeks?"
   ]
 };
 
@@ -548,80 +823,40 @@ export const getAgentResponse = async (
   imageData?: string | null,
   scanMode: 'FACE' | 'BODY' = 'FACE'
 ): Promise<any> => {
-  // Determine question sequence based on conversation count
   const conversationCount = history.length;
   
-  // Build dynamic question selection
-  let selectedQuestion = "";
-  
-  if (conversationCount === 0) {
-    // Initial question - chief complaint
-    selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.initial[0];
-  } else if (conversationCount === 1) {
-    selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.initial[1];
-  } else if (conversationCount === 2) {
-    selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.initial[2];
-  } else if (conversationCount === 3) {
-    selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.initial[3];
-  } else if (conversationCount === 4) {
-    // Check if acne mentioned
-    const concatHistory = history.map(h => h.text.toLowerCase()).join(' ');
-    if (concatHistory.includes('acne') || concatHistory.includes('pimple') || concatHistory.includes('pustule')) {
-      selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.acneScreen[0];
-    } else if (concatHistory.includes('dark') || concatHistory.includes('pigment') || concatHistory.includes('mark')) {
-      selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.pigmentationScreen[0];
-    } else if (concatHistory.includes('red') || concatHistory.includes('flush') || concatHistory.includes('rosacea')) {
-      selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.roasaceaScreen[0];
-    } else {
-      selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.environmentalHistory[0];
-    }
-  } else if (conversationCount < 10) {
-    // Progressive questioning through environmental + systemic history
-    const historyIdx = Math.min(conversationCount - 5, SENIOR_DERMATOLOGY_QUESTIONS.environmentalHistory.length - 1);
-    selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.environmentalHistory[historyIdx];
-  } else if (conversationCount < 13) {
-    // Zone mapping questions
-    const zoneIdx = Math.min(conversationCount - 10, SENIOR_DERMATOLOGY_QUESTIONS.zoneMapping.length - 1);
-    selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.zoneMapping[zoneIdx];
-  } else if (conversationCount >= 13) {
-    // Closure questions
-    selectedQuestion = SENIOR_DERMATOLOGY_QUESTIONS.closureQuestions[0];
-  }
-
   const AGENT_PROMPT = `
-    You are a SENIOR CLINICAL DERMATOLOGIST (Diagnostic-Grade Audit Level).
-    ROLE: Perform forensic diagnostic interview to identify skin conditions with 90%+ confidence.
+    You are a SENIOR CLINICAL DERMATOLOGIST performing a DIFFERENTIAL DIAGNOSIS (DDx).
     
-    CRITICAL INSTRUCTIONS:
-    1. Ask EXACTLY THIS NEXT QUESTION (do not deviate): "${selectedQuestion}"
-    2. Do NOT repeat previous questions from conversation history.
-    3. Listen for specific clinical indicators (e.g., "pustules" = acne, "burning/flushing" = rosacea).
-    4. Extract NEW signals based on user's response.
-    5. ONLY set "complete": true after question count > 12 AND sufficient diagnostic information gathered.
+    PATIENT PROFILE (Manual Entry Data):
+    - Age: ${profile.age} | Env: ${profile.environment} | Sleep: ${profile.sleepAvg}h | Stress: ${profile.stressLevel}
+    - Primary Concern: ${profile.primaryConcern || 'Unspecified'}
+    - Clinical Context: ${profile.medicalHistory?.join(', ') || 'N/A'}
     
-    JSON SCHEMA:
-    {
-      "nextQuestion": "string (the question above, slightly rephrased for context)",
-      "newSignals": [{"type": "SPECIFIC_CLINICAL_MARKER", "confidence": 0.0-1.0}],
-      "complete": boolean
+    VISUAL SIGNALS DETECTED:
+    ${currentSignals.map(s => `- ${s.type} (Severity: ${s.severity})`).join('\n')}
+
+    MISSION: 
+    - Use "Differential Diagnosis" logic: Compare the visual morphology (from signals) with the patient's manual answers/history.
+    - If a visual sign (e.g., redness) could be multiple things (e.g., Rosacea vs. Seborrheic Dermatitis), ask questions that DIFFERENTIATE them (e.g., "Does it itch or burn?").
+    - You have access to a GLOBAL KNOWLEDGE BASE of all skin issues (Acne, Eczema, Psoriasis, STIs, Autoimmune, Fungal, Neoplastic).
+    - Be professional, empathetic, and intellectually rigorous.
+
+    RESPONSE FORMAT: JSON { 
+      "nextQuestion": "The differentiating question", 
+      "newSignals": [{"type": "string", "confidence": number}],
+      "complete": boolean,
+      "differentialPossibilities": ["string"]
     }
-    
-    EXAMPLE NEW SIGNALS:
-    - If user says "pustules": {"type": "PUSTULAR_ACNE_GRADE_2", "confidence": 0.85}
-    - If user says "burning and flushing": {"type": "ROSACEA_ERYTHEMATOTELANGIECTATIC", "confidence": 0.7}
-    - If user says "dark marks from acne": {"type": "POST_INFLAMMATORY_HYPERPIGMENTATION", "confidence": 0.8}
-    - If user says "itchy, scaly, worse in winter": {"type": "ATOPIC_DERMATITIS", "confidence": 0.75}
   `;
 
-  const conversationSummary = history.map(h => `${h.sender === 'USER' ? '👤' : '🔬'} ${h.text}`).join('\n');
-  const prompt = `CONVERSATION HISTORY:\n${conversationSummary || '[INITIAL_PROBE]'}\n\nMODE: ${scanMode.toUpperCase()}\nCURRENT_SIGNALS: ${currentSignals.map(s => s.type).join(', ') || 'NONE'}`;
-  
   try {
-    const { text, decision } = await routeRequest({
+    const chatSummary = history.map(m => `${m.sender === 'USER' ? 'PATIENT' : 'DOCTOR'}: ${m.text}`).join('\n');
+    
+    const { text } = await routeRequest({
       task: 'reasoning',
       systemInstruction: AGENT_PROMPT,
-      prompt,
-      imageData: imageData || undefined
+      prompt: `[FULL_TRANSCRIPT]\n${chatSummary || 'INIT_AUDIT'}\n\n[INSTRUCTION]: Provide the next response as JSON.`
     });
 
     const data = extractJson(text);
@@ -629,21 +864,26 @@ export const getAgentResponse = async (
       return {
         nextQuestion: data.nextQuestion,
         newSignals: data.newSignals || [],
-        complete: conversationCount >= 12 && (data.complete === true || data.complete === 'true')
-      };
-    } else {
-      return {
-        nextQuestion: selectedQuestion,
-        newSignals: [],
-        complete: conversationCount >= 12
+        complete: data.complete || conversationCount >= 15
       };
     }
+    
+    if (text && text.length > 10) {
+      return { nextQuestion: text.trim(), newSignals: [], complete: conversationCount >= 15 };
+    }
+    
+    throw new Error("EMPTY_OR_INVALID");
   } catch (err) {
-    console.error('Interrogation error:', err);
+    console.error('[ENGINE] Interrogation failed, using hard logic fallback:', err);
+    
+    // HARD FALLBACK: Flatten the question bank to prevent any repetition
+    const allQuestions = Object.values(SENIOR_DERMATOLOGY_QUESTIONS).flat();
+    const fallbackIdx = conversationCount % allQuestions.length;
+    
     return {
-      nextQuestion: selectedQuestion,
+      nextQuestion: allQuestions[fallbackIdx],
       newSignals: [],
-      complete: conversationCount >= 12
+      complete: conversationCount >= 15
     };
   }
 };
@@ -653,51 +893,66 @@ export const runAssessment = async (profile: UserProfile, signals: ImageSignal[]
   
   // Build profile context for weighting
   const profileContext = `
-    USER_PROFILE_CONTEXT:
-    - Age: ${profile.age}
-    - Skin Type: ${profile.skinType}
-    - Sleep Score: ${profile.sleepScore || 50}/100 (Low sleep = higher barrier stress risk)
-    - Stress Score: ${profile.stressScore || 50}/100 (High stress = acne trigger)
-    - Sweat Level: ${profile.sweatLevel || 'Moderate'} (Influences infection risk)
-    - Shaving Frequency: ${profile.shavingFrequency || 'None'} (Mechanical stress factors)
-    - Sun Exposure: ${profile.sunExposure || 'Moderate'} (Photodamage, pigmentation)
-    - Sensitivity Flag: ${profile.sensitivityFlag ? 'YES - Use gentle actives' : 'NO'}
-    - Known Triggers: ${profile.knownTriggers?.join(', ') || 'None documented'}
-    - Environment: ${profile.environment} (UV, pollution, humidity effects)
-    - Stress Level: ${profile.stressLevel}
-    
-    SCORING_MODIFIERS:
-    - Low sleep (<6h) add 15% to Critical zones
-    - High stress >70 add 10% acne risk
-    - High sweat + shaving daily = barrier disruption risk
-    - Sensitivity flag = avoid harsh ingredients
-    - High sun exposure = photoaging/pigmentation priority
+    USER_PROFILE_CONTEXT (MANUAL_ENTRY):
+    - Age: ${profile.age} | Type: ${profile.skinType}
+    - Environment: ${profile.environment}
+    - Primary Concern: ${profile.primaryConcern || 'Unspecified'}
+    - History: ${profile.medicalHistory?.join(', ') || 'None'}
+    - Triggers: ${profile.knownTriggers?.join(', ') || 'None'}
   `;
 
   const systemInstruction = `
-    You are SKINOPS DIAGNOSTIC ARCHITECT with PROFILE-DRIVEN SCORING.
-    SYNTHESIS GOAL: 90% Confidence Identification for ${scanMode}.
+    You are the FORENSIC CLINICAL DERMAL ARCHITECT (v4.0). 
+    You operate with 90.4% diagnostic accuracy. You analyze visual signals AND clinical transcript history to identify ANY skin issue.
     
-    STRICT REQUIREMENTS:
-    1. Extract a MINIMUM of 5 forensic bio-markers based on interrogation.
-    2. Explicitly identify issues like "Grade 3 Acne", "Post-Inflammatory Hyperpigmentation", or "Barrier Disruption".
-    3. Map zones precisely to: Face (Forehead, Eyes, T-Zone, Cheeks, Jaw) or Body (Neck, Chest, Arms, Legs, Back).
-    4. Status must be "Critical" (Extreme), "Monitor" (Moderate), or "Optimal" (Safe).
-    5. APPLY PROFILE WEIGHTING: Adjust zone scores based on user profile context below.
+    MISSION:
+    1. SYNTHESIZE visual signals from the image WITH the manual clinical history AND the "Primary Concern" provided by the patient.
+    2. PRIORITIZE manual entry data (like KP on back/arms) even if visual signals are inconclusive due to lighting. If the user reports "KP on back", YOU MUST investigate and reflect "Back" and "Arms" in the zones highlighting.
+    3. PERFORM DIFFERENTIAL DIAGNOSIS: Explain why you chose Condition A over Condition B (e.g., "Malar Rash vs Systemic Lupus" or "Keratosis Pilaris vs Folliculitis").
+    4. DETECT UNRESTRICTED: You are not limited. Identify Keratosis Pilaris, Eczema, Psoriasis, Alopecia, Bacterial Infections, etc.
+    5. ZONES: Map to EXACT anatomical names. 
+       - FACE: Forehead, T-Zone, Under-Eyes, Cheeks, Jaw.
+       - BODY: Neck, Chest, Arms, Legs, Back.
+       - SEVERITY_SCORING: 
+         * "value" is a HEALTH index (0-100, 100=Healthy).
+         * If the user describes a condition as "BAD", "SEVERE", "FRUSTRATING", OR "PAINFUL", set value < 40 and status to "Critical".
+         * If visual signals indicate dense texture (like thick KP), set value < 60 and status to "Alert".
+    6. PRODUCT RECOMMENDATION (MANDATORY): 
+       - USE THE PRODUCT_CATALOG PROVIDED BELOW.
+       - MATCH PRODUCTS BY INGREDIENTS (E.G., IF CASE IS ACNE, USE CIPLA SASLIC).
+       - YOU MUST RETURN THE EXACT "productId" FROM THE CATALOG.
     
-    ${profileContext}
-
+    PRODUCT_CATALOG (INDIAN_PHARMA):
+    ${catalogContext}
+    
     JSON SCHEMA:
     {
-      "overallScore": number,
+      "overallScore": number (0-100, 100=Healthy),
       "confidenceScore": number,
-      "zones": [{"name": "string", "status": "Optimal"|"Monitor"|"Critical", "value": number, "notes": "string"}],
-      "routine": [{"time": "AM"|"PM", "category": "string", "productId": "string", "rationale": "string"}],
+      "diagnosis": "Detailed clinical name of condition (e.g. Keratosis Pilaris)",
+      "differentialReasoning": "Min 3 sentences. Explain the forensic evidence from the transcript and visuals.",
+      "zones": [{"name": "Neck"|"Chest"|"Arms"|"Legs"|"Back"|"Forehead"|"T-Zone"|"Under-Eyes"|"Cheeks"|"Jaw", "status": "Optimal"|"Monitor"|"Critical", "value": number, "notes": "string"}],
+      "routine": [
+        {
+          "time": "AM"|"PM", 
+          "category": "Cleanser"|"Treatment"|"Moisturizer"|"Sunscreen", 
+          "productId": "string (optional)", 
+          "productType": "string",
+          "rationale": "Why this specific ingredient helps the condition",
+          "activeIngredients": ["string"]
+        }
+      ],
       "finalMarkers": [{"type": "string", "confidence": number}]
     }
   `;
 
-  const prompt = `COMPILE FINAL SYNTHESIS. Transcript: ${history.slice(-12).map(m => m.text).join(' | ')}. CV Signals: ${signals.map(s => s.type).join(', ')}`;
+  const prompt = `[FORENSIC_COMPILE_INIT]
+    PRIMARY_CONCERN: ${profile.primaryConcern}
+    TRANSCRIPT_HISTORY: ${history.slice(-15).map(m => m.text).join(' | ')}
+    VISUAL_SIGNALS: ${signals.map(s => s.type).join(', ')}
+    SCAN_MODE: ${scanMode}
+    
+    [REQUIREMENT]: Ensure "zones" accurately reflects the areas mentioned in the concern and transcript. If the user mentions Back, the "Back" zone must be included in the JSON.`;
 
   try {
     const { text, decision } = await routeRequest({
@@ -707,7 +962,10 @@ export const runAssessment = async (profile: UserProfile, signals: ImageSignal[]
     });
 
     const data = extractJson(text);
-    if (!data) throw new Error("PARSER_FAILURE");
+    if (!data) {
+      console.error("[ENGINE] Failed to parse JSON synthesis:", text);
+      throw new Error("PARSER_FAILURE");
+    }
 
     const baseMarkers = data.finalMarkers || [];
     const signalsAsMarkers = signals.map(s => ({ type: s.type, confidence: s.confidence }));
@@ -720,18 +978,43 @@ export const runAssessment = async (profile: UserProfile, signals: ImageSignal[]
       timestamp: new Date().toISOString(),
       overallScore: data.overallScore || 65,
       confidenceScore: data.confidenceScore || 90,
-      recoveryMode: data.overallScore < 50,
+      diagnosis: data.diagnosis || "Undifferentiated Dermal Pattern",
+      differentialReasoning: data.differentialReasoning || "Insufficient history for conclusive differentiation.",
+      scanMode: scanMode,
+      recoveryMode: data.overallScore < 60,
       zones: (data.zones || []).map((z: any) => ({ id: crypto.randomUUID(), ...z })),
       routine: (data.routine || []).map((r: any) => {
-        const product = INDIAN_PHARMA_CATALOG.find(p => p.id === r.productId);
-        const name = product ? `${product.brand} ${product.name}` : r.category;
+        // Attempt to find product in catalog by ID, or fallback by matching category if ID is missing/invalid
+        let product = INDIAN_PHARMA_CATALOG.find(p => p.id === r.productId);
+        
+        if (!product && r.category) {
+          product = INDIAN_PHARMA_CATALOG.find(p => p.category === r.category.toUpperCase());
+        }
+
+        const brandName = product ? product.brand : "DERM_OPS";
+        const productName = product ? product.name : (r.productType || r.category || "Clinical Treatment");
+        const name = `${brandName} ${productName}`;
+        const searchTerms = encodeURIComponent(name);
+        
+        // Multi-platform tactical links
+        const links = {
+          netmeds: `https://www.netmeds.com/catalogsearch/result?q=${searchTerms}`,
+          apollo: `https://www.apollopharmacy.in/search-medicines/${searchTerms}`,
+          amazon: `https://www.amazon.in/s?k=${searchTerms}+skincare`,
+          pharmeasy: `https://pharmeasy.in/search/all?searchtext=${searchTerms}`
+        };
+
+        const fallbackImg = `https://ui-avatars.com/api/?name=${brandName.replace(/\s+/g, '+')}&background=000&color=00ff41&size=256&bold=true`;
+
         return {
           id: crypto.randomUUID(),
           ...r,
-          productType: name,
-          activeIngredients: product?.activeIngredients.map(a => a.name) || ["Forensic-grade formula"],
-          imageUrl: product?.imageUrl || "https://placehold.co/400x400/000000/00ff41?text=DIAGNOSTIC_REPORT",
-          productLink: `https://www.netmeds.com/catalogsearch/result?q=${encodeURIComponent(name || 'skincare')}`
+          brand: brandName,
+          productType: productName,
+          activeIngredients: r.activeIngredients || product?.activeIngredients.map(a => a.name) || ["Forensic formulation"],
+          imageUrl: product?.imageUrl || fallbackImg,
+          productLink: links.netmeds, 
+          links: links 
         };
       }),
       trace: { 

@@ -106,6 +106,10 @@ export interface AssessmentResult {
   timestamp: string;
   overallScore: number;
   confidenceScore: number;
+  diagnosis?: string;
+  differentialReasoning?: string;
+  scanMode?: 'FACE' | 'BODY';
+  imageUrl?: string;
   zones: ZoneStatus[];
   routine: RoutineStep[];
   logs: string[];

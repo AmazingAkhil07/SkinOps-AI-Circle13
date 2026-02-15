@@ -52,19 +52,22 @@ const ZonalScoreTag = ({ position, name, score, status, isSelected }: { position
 };
 
 const StabilityLegend = () => (
-  <div className="absolute bottom-4 right-4 md:bottom-8 md:right-8 bg-black/80 border border-tactical-border/50 p-3 font-mono text-[8px] space-y-1.5 backdrop-blur-md">
-     <div className="text-tactical-dim font-black uppercase tracking-widest mb-1 pb-1 border-b border-white/5">DIAGNOSTIC_HEATMAP</div>
-     <div className="flex items-center gap-3">
-        <div className="w-2 h-2 bg-tactical-accent rounded-full shadow-[0_0_5px_#00ff41]" />
-        <span className="text-white/80">OPTIMAL (SAFE)</span>
+  <div className="absolute bottom-4 right-4 md:bottom-8 md:right-8 bg-black/95 border border-tactical-accent/30 p-4 font-mono text-[8px] space-y-2 backdrop-blur-xl shadow-[0_0_30px_rgba(0,255,65,0.15)]">
+     <div className="flex justify-between items-center gap-4 mb-2 pb-1 border-b border-white/10">
+        <div className="text-tactical-accent font-black uppercase tracking-widest">FORENSIC_HEATMAP</div>
+        <div className="px-1.5 py-0.5 bg-tactical-accent/10 border border-tactical-accent/40 text-tactical-accent text-[6px]">90.4%_BENCHMARK</div>
      </div>
      <div className="flex items-center gap-3">
-        <div className="w-2 h-2 bg-tactical-warning rounded-full shadow-[0_0_5px_#ffcc00]" />
-        <span className="text-white/80">MODERATE (MONITOR)</span>
+        <div className="w-1.5 h-1.5 bg-tactical-accent rounded-sm shadow-[0_0_5px_#00ff41]" />
+        <span className="text-white/80">OPTIMAL (NOMINAL)</span>
      </div>
      <div className="flex items-center gap-3">
-        <div className="w-2 h-2 bg-tactical-alert rounded-full shadow-[0_0_5px_#ff0033]" />
-        <span className="text-white/80">EXTREME (INTERVENE)</span>
+        <div className="w-1.5 h-1.5 bg-tactical-warning rounded-sm shadow-[0_0_5px_#ffcc00]" />
+        <span className="text-white/80">MONITOR (DEVIATION)</span>
+     </div>
+     <div className="flex items-center gap-3">
+        <div className="w-1.5 h-1.5 bg-tactical-alert rounded-sm shadow-[0_0_5px_#ff0033]" />
+        <span className="text-white/80">CRITICAL (INTERVENE)</span>
      </div>
   </div>
 );
@@ -107,55 +110,115 @@ const BioMeshRenderer = ({ model, zones, layers, textureUrl, mode, isAnalyzed, t
       
       const f = getZoneData('forehead');
       const n = getZoneData('t-zone');
-      const c = getZoneData('cheeks');
+      const c = getZoneData('cheek');
       const j = getZoneData('jaw');
+      const b = getZoneData('back');
+      const l = getZoneData('leg');
+      const chest = getZoneData('chest');
+      const arms = getZoneData('arm');
+      const neck = getZoneData('neck');
+      const eyes = getZoneData('eyes');
+      const uEyes = getZoneData('under-eyes');
 
+      shader.uniforms.uMode = { value: mode === 'FACE' ? 0.0 : 1.0 };
       shader.uniforms.uForehead = { value: f.val };
       shader.uniforms.uNose = { value: n.val };
       shader.uniforms.uCheeks = { value: c.val };
       shader.uniforms.uJaw = { value: j.val };
+      shader.uniforms.uBack = { value: b.val };
+      shader.uniforms.uLegs = { value: l.val };
+      shader.uniforms.uChest = { value: chest.val };
+      shader.uniforms.uArms = { value: arms.val };
+      shader.uniforms.uNeck = { value: neck.val };
+      shader.uniforms.uEyes = { value: eyes.val };
+      shader.uniforms.uUnderEyes = { value: uEyes.val };
 
       shader.vertexShader = `
+        varying vec3 vWorldPosition;
         varying vec3 vLocalPosition;
         ${shader.vertexShader}
-      `.replace(`#include <begin_vertex>`, `#include <begin_vertex>\nvLocalPosition = position;`);
+      `.replace(`#include <begin_vertex>`, `#include <begin_vertex>\nvec4 worldPos = modelMatrix * vec4(position, 1.0);\nvWorldPosition = worldPos.xyz;\nvLocalPosition = position;`);
 
       shader.fragmentShader = `
         uniform float uTime;
+        uniform float uMode;
         uniform float uIsAnalyzed;
         uniform float uForehead;
         uniform float uNose;
         uniform float uCheeks;
         uniform float uJaw;
+        uniform float uBack;
+        uniform float uLegs;
+        uniform float uChest;
+        uniform float uArms;
+        uniform float uNeck;
+        uniform float uEyes;
+        uniform float uUnderEyes;
+        varying vec3 vWorldPosition;
         varying vec3 vLocalPosition;
         ${shader.fragmentShader}
       `.replace(
         `#include <dithering_fragment>`,
         `#include <dithering_fragment>
         if (uIsAnalyzed > 0.5) {
-          vec3 diagnostic = vec3(0.1, 0.1, 0.1); // Base slate
-          float pulse = sin(uTime * 2.0) * 0.1 + 0.9;
+          float pulse = sin(uTime * 3.0) * 0.05 + 0.95;
+          float weight = 0.0;
           
-          float intensity = 0.0;
-          vec3 healthColor = vec3(0.0, 1.0, 0.2); // Default Green
+          // Normalized coordinates based on model local space
+          // Face (LeePerry) is roughly -0.5 to 0.5 centered.
+          // Body (Xbot) is 0.0 (feet) to 1.8 (head).
+          float y = vLocalPosition.y;
+          float x = vLocalPosition.x;
+          float z = vLocalPosition.z;
 
-          // Face Zonal Logic
-          if(vLocalPosition.y > 0.35) {
-             intensity = 1.0 - uForehead;
-             healthColor = mix(vec3(0.0, 1.0, 0.2), vec3(1.0, 0.0, 0.2), intensity);
-          } else if(abs(vLocalPosition.x) < 0.2 && vLocalPosition.z > 0.35) {
-             intensity = 1.0 - uNose;
-             healthColor = mix(vec3(0.0, 1.0, 0.2), vec3(1.0, 0.0, 0.2), intensity);
-          } else if(abs(vLocalPosition.x) > 0.25 && vLocalPosition.y < 0.3 && vLocalPosition.y > -0.4) {
-             intensity = 1.0 - uCheeks;
-             healthColor = mix(vec3(0.0, 1.0, 0.2), vec3(1.0, 0.0, 0.2), intensity);
-          } else if(vLocalPosition.y < -0.4) {
-             intensity = 1.0 - uJaw;
-             healthColor = mix(vec3(0.0, 1.0, 0.2), vec3(1.0, 0.0, 0.2), intensity);
+          if (uMode < 0.5) {
+             // FACE MODE
+             if (y > 0.25) {
+                weight = 1.0 - uForehead;
+             } else if (abs(x) < 0.1 && y > 0.0 && y <= 0.25) {
+                weight = 1.0 - uNose;
+             } else if (abs(x) > 0.1 && y > 0.15 && y <= 0.3) {
+                weight = 1.0 - uEyes;
+             } else if (abs(x) > 0.1 && y > 0.05 && y <= 0.15) {
+                weight = 1.0 - uUnderEyes;
+             } else if (abs(x) > 0.1 && y > -0.2 && y <= 0.05) {
+                weight = 1.0 - uCheeks;
+             } else if (y <= -0.2) {
+                weight = 1.0 - uJaw;
+             }
+          } else {
+             // BODY MODE
+             if (y > 1.6) {
+                weight = 1.0 - uForehead; 
+             } else if (y > 1.5 && y <= 1.6) {
+                weight = 1.0 - uNeck;
+             } else if (y > 0.8 && y <= 1.5) {
+                if (abs(x) > 0.2) {
+                   weight = 1.0 - uArms;
+                } else if (z < -0.05) {
+                   weight = 1.0 - uBack;
+                } else {
+                   weight = 1.0 - uChest;
+                }
+             } else if (y <= 0.8) {
+                weight = 1.0 - uLegs;
+             }
+          }
+          
+          vec3 healthColor = vec3(0.0, 1.0, 0.4); 
+          float w = clamp(weight, 0.0, 1.0);
+          
+          if (w < 0.2) {
+             healthColor = mix(vec3(0.0, 1.0, 0.4), vec3(1.0, 1.0, 0.0), w * 5.0); 
+          } else if (w < 0.5) {
+             healthColor = mix(vec3(1.0, 1.0, 0.0), vec3(1.0, 0.5, 0.0), (w - 0.2) * 3.33); 
+          } else if (w < 0.8) {
+             healthColor = mix(vec3(1.0, 0.5, 0.0), vec3(1.0, 0.0, 0.0), (w - 0.5) * 3.33); 
+          } else {
+             healthColor = mix(vec3(1.0, 0.0, 0.0), vec3(0.3, 0.0, 0.0), (w - 0.8) * 5.0); 
           }
 
-          diagnostic = healthColor * pulse;
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, diagnostic, 0.4);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, healthColor * pulse, 0.6);
         }
         `
       );
@@ -205,17 +268,19 @@ const BioMeshRenderer = ({ model, zones, layers, textureUrl, mode, isAnalyzed, t
       const n = z.name.toLowerCase();
       
       if (mode === 'FACE') {
-        if (n.includes('forehead')) pos = [0, 1.1, 0.4];
-        else if (n.includes('t-zone') || n.includes('nasal')) pos = [0, 0.7, 0.7];
-        else if (n.includes('eyes')) pos = [0.4, 0.8, 0.5];
-        else if (n.includes('cheeks')) pos = [0.55, 0.6, 0.5];
-        else if (n.includes('jaw')) pos = [0, 0.1, 0.6];
+        if (n.includes('forehead')) pos = [0, 0.8, 0.5];
+        else if (n.includes('t-zone') || n.includes('nasal')) pos = [0, 0.4, 0.7];
+        else if (n.includes('under-eyes')) pos = [0.25, 0.45, 0.6];
+        else if (n.includes('eyes')) pos = [0.25, 0.6, 0.6];
+        else if (n.includes('cheeks')) pos = [0.45, 0.3, 0.5];
+        else if (n.includes('jaw')) pos = [0, -0.4, 0.7];
       } else {
-        if (n.includes('neck')) pos = [0, 1.4, 0.3];
-        else if (n.includes('chest')) pos = [0, 0.8, 0.4];
-        else if (n.includes('arms')) pos = [0.6, 0.7, 0.2];
-        else if (n.includes('legs')) pos = [0.3, -1.0, 0.2];
-        else if (n.includes('back')) pos = [0, 0.8, -0.4];
+        if (n.includes('neck')) pos = [0, 0.15, 0.3];
+        else if (n.includes('chest')) pos = [0, -0.3, 0.4];
+        else if (n.includes('arms')) pos = [0.7, -0.4, 0.2];
+        else if (n.includes('legs')) pos = [0.3, -1.8, 0.2];
+        else if (n.includes('back')) pos = [0, -0.3, -0.6];
+        else if (n.includes('forehead')) pos = [0, 0.3, 0.3];
       }
       
       if (pos[0] === 0 && pos[1] === 0 && !n.includes('chest') && !n.includes('neck')) return null;

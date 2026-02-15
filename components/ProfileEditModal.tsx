@@ -256,15 +256,41 @@ export const ProfileEditModal: React.FC<{
             <div className="text-[10px] font-black text-tactical-accent uppercase tracking-widest mb-4">
               HEALTH_CONTEXT
             </div>
-            <div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="text-[8px] text-tactical-dim uppercase font-black tracking-widest block mb-2">
+                  WATER_INTAKE (liters/day)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={formData.waterIntakeLiters}
+                  onChange={e => handleChange('waterIntakeLiters', parseFloat(e.target.value))}
+                  className="w-full bg-black/40 border border-tactical-border text-white px-3 py-2 text-[12px] focus:border-tactical-accent focus:outline-none transition-colors"
+                />
+              </div>
+              <div>
+                <label className="text-[8px] text-tactical-dim uppercase font-black tracking-widest block mb-2">
+                  MEDICAL_HISTORY (comma separated)
+                </label>
+                <input
+                  type="text"
+                  value={formData.medicalHistory?.join(', ') || ''}
+                  onChange={e => handleChange('medicalHistory', e.target.value.split(',').map(s => s.trim()).filter(s => s))}
+                  placeholder="e.g., Eczema, Diabetes, Thyroid"
+                  className="w-full bg-black/40 border border-tactical-border text-white px-3 py-2 text-[12px] focus:border-tactical-accent focus:outline-none transition-colors"
+                />
+              </div>
+            </div>
+            <div className="mt-4">
               <label className="text-[8px] text-tactical-dim uppercase font-black tracking-widest block mb-2">
-                WATER_INTAKE (liters/day)
+                ALLERGIES_LOG (comma separated)
               </label>
               <input
-                type="number"
-                step="0.5"
-                value={formData.waterIntakeLiters}
-                onChange={e => handleChange('waterIntakeLiters', parseFloat(e.target.value))}
+                type="text"
+                value={formData.allergies?.join(', ') || ''}
+                onChange={e => handleChange('allergies', e.target.value.split(',').map(s => s.trim()).filter(s => s))}
+                placeholder="e.g., Peanuts, Nickel, Latex"
                 className="w-full bg-black/40 border border-tactical-border text-white px-3 py-2 text-[12px] focus:border-tactical-accent focus:outline-none transition-colors"
               />
             </div>

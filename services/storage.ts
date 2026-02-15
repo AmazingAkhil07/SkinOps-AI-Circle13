@@ -135,6 +135,15 @@ export const StorageService = {
     return data ? JSON.parse(data) : [];
   },
   
+  clearHistory: (uid: string) => {
+    localStorage.removeItem(getKey(uid, 'HISTORY'));
+    localStorage.removeItem(getKey(uid, 'VAULT'));
+    localStorage.removeItem(getKey(uid, 'PROTOCOL_LOGS'));
+    localStorage.removeItem(getKey(uid, 'PROTOCOL_STATS'));
+    localStorage.removeItem(getKey(uid, 'SIM_SNAPSHOTS'));
+    StorageService.logAction(uid, 'VAULT_PURGED', 'ALL_RECORDS');
+  },
+
   clearLogs: (uid: string) => {
     localStorage.removeItem(getKey(uid, 'AUDIT'));
   }
