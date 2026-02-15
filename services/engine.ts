@@ -156,20 +156,55 @@ const testHuggingFaceHealth = async (apiKey: string, timeout: number): Promise<b
 };
 
 function extractJson(text: string): any {
+  if (!text) return null;
+
   try {
-    const clean = text.replace(/```json|```/g, "").trim();
-    // Handle cases where the model might prefix JSON with talk
+    // 1. Initial cleanup: remove Markdown blocks and common conversational prefixes
+    let clean = text
+      .replace(/```json|```/g, "")
+      .replace(/^\[[A-Z_]+\]\s*/, "") // Remove prefixes like [FORENSIC_DIAGNOSIS]
+      .trim();
+    
+    // 2. Locate the first '{' and last '}'
     const startIdx = clean.indexOf('{');
     const endIdx = clean.lastIndexOf('}');
+    
     if (startIdx !== -1 && endIdx !== -1) {
-      return JSON.parse(clean.substring(startIdx, endIdx + 1));
+      clean = clean.substring(startIdx, endIdx + 1);
+    } else {
+      console.warn("[JSON_PATCHER] No JSON object markers found in text.");
+      return null;
     }
-    return JSON.parse(clean);
+
+    // 3. SANITIZATION: 
+    const sanitized = clean
+      .replace(/,\s*([\}\]])/g, '$1') // Trailing commas
+      .replace(/[\u0000-\u001F\u007F-\u009F]/g, "") // Control chars
+      .replace(/\\n/g, " ") // Escaped newlines that might be raw
+      .trim();
+    
+    try {
+      return JSON.parse(sanitized);
+    } catch (e) {
+      // 4. Secondary Rescue: Deep regex extraction
+      const matches = text.match(/\{[\s\S]*?\}(?=\s*($|\n|\[))/g) || text.match(/\{[\s\S]*\}/);
+      if (matches) {
+        for (const match of matches) {
+          try {
+            const secondary = match
+              .replace(/,\s*([\}\]])/g, '$1')
+              .replace(/[\u0000-\u001F\u007F-\u009F]/g, "")
+              .trim();
+            return JSON.parse(secondary);
+          } catch (innerE) {
+            continue;
+          }
+        }
+      }
+      throw e;
+    }
   } catch (e) {
-    const match = text.match(/\{[\s\S]*\}/);
-    if (match) {
-      try { return JSON.parse(match[0]); } catch { return null; }
-    }
+    console.error("[JSON_PATCHER] Critical parse failure. Raw text received:", text.slice(0, 300) + "...");
     return null;
   }
 }
@@ -325,7 +360,7 @@ const callGemini = async (apiKey: string, config: ProviderConfig, system: string
       ],
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 1000,
+        maxOutputTokens: 2500,
         responseMimeType: 'application/json'
       },
       safetySettings: [
@@ -427,8 +462,9 @@ const callOpenRouter = async (apiKey: string, config: ProviderConfig, system: st
           body: JSON.stringify({
             model: model,
             messages,
-            max_tokens: 1000,
-            temperature: 0.3
+            max_tokens: 2500,
+            temperature: 0.3,
+            response_format: { type: 'json_object' }
           }),
           signal: controller.signal
         });
@@ -488,8 +524,9 @@ const callGroq = async (apiKey: string, config: ProviderConfig, system: string, 
           body: JSON.stringify({
             model: model,
             messages,
-            max_tokens: 1000,
-            temperature: 0.3
+            max_tokens: 2500,
+            temperature: 0.3,
+            response_format: { type: 'json_object' }
           }),
           signal: controller.signal
         });
@@ -542,7 +579,7 @@ const callHuggingFace = async (apiKey: string, config: ProviderConfig, system: s
           },
           body: JSON.stringify({
             inputs: `<|system|>\n${system}</s>\n<|user|>\n${prompt}</s>\n<|assistant|>\n`,
-            parameters: { max_new_tokens: 1000, temperature: 0.3, return_full_text: false },
+            parameters: { max_new_tokens: 2500, temperature: 0.3, return_full_text: false },
             options: { wait_for_model: true }
           }),
           signal: controller.signal
@@ -588,8 +625,9 @@ const callTogether = async (apiKey: string, config: ProviderConfig, system: stri
       body: JSON.stringify({
         model: MODEL_SELECTION.TOGETHER[0],
         messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
-        max_tokens: 1000,
-        temperature: 0.3
+        max_tokens: 2500,
+        temperature: 0.3,
+        response_format: { type: 'json_object' }
       }),
       signal: controller.signal
     });
@@ -619,8 +657,9 @@ const callFireworks = async (apiKey: string, config: ProviderConfig, system: str
       body: JSON.stringify({
         model: MODEL_SELECTION.FIREWORKS[0],
         messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
-        max_tokens: 1000,
-        temperature: 0.3
+        max_tokens: 2500,
+        temperature: 0.3,
+        response_format: { type: 'json_object' }
       }),
       signal: controller.signal
     });
@@ -681,7 +720,7 @@ const callAI21 = async (apiKey: string, config: ProviderConfig, system: string, 
       body: JSON.stringify({
         model: 'jamba-1.5-mini',
         messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
-        max_tokens: 1000,
+        max_tokens: 2500,
         temperature: 0.3
       }),
       signal: controller.signal
@@ -905,6 +944,8 @@ export const runAssessment = async (profile: UserProfile, signals: ImageSignal[]
     You are the FORENSIC CLINICAL DERMAL ARCHITECT (v4.0). 
     You operate with 90.4% diagnostic accuracy. You analyze visual signals AND clinical transcript history to identify ANY skin issue.
     
+    [CRITICAL: RETURN ONLY PURE JSON. NO CONVERSATIONAL TEXT. NO MARKDOWN WRAPPERS.]
+
     MISSION:
     1. SYNTHESIZE visual signals from the image WITH the manual clinical history AND the "Primary Concern" provided by the patient.
     2. PRIORITIZE manual entry data (like KP on back/arms) even if visual signals are inconclusive due to lighting. If the user reports "KP on back", YOU MUST investigate and reflect "Back" and "Arms" in the zones highlighting.
