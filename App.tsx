@@ -16,12 +16,12 @@ import { INITIAL_PROFILE, CDS_DISCLAIMER, SKIN_TYPES, ENVIRONMENTS, GLOBAL_SAFET
 import { AppView, UserProfile, AssessmentResult, ImageSignal, ChatMessage, ProductItem, EngineLog, RoutineStep, ProtocolStepLog, ProtocolStats, UserAuth, VaultRecord } from './types.ts';
 
 const BOOT_SEQUENCE = [
-  { msg: "INITIALIZING FORENSIC_DERMAL_ENGINE_v4.0...", delay: 400 },
-  { msg: "SCANNING UPLINK NODES...", delay: 500 },
-  { msg: "FETCHING BIOMETRIC_HASH...", delay: 300 },
-  { msg: "MOUNTING ENCLAVE_0x7F...", delay: 700 },
-  { msg: "AUDIT_SUBSYSTEMS_ACTIVE...", delay: 400 },
-  { msg: "CLINICAL_90.4_LOCKED.", delay: 200 },
+  { msg: "INITIALIZING FORENSIC_DERMAL_ENGINE_v4.0...", delay: 300 },
+  { msg: "SCANNING UPLINK NODES...", delay: 400 },
+  { msg: "FETCHING BIOMETRIC_HASH...", delay: 250 },
+  { msg: "MOUNTING ENCLAVE_0x7F...", delay: 500 },
+  { msg: "AUDIT_SUBSYSTEMS_ACTIVE...", delay: 300 },
+  { msg: "CLINICAL_90.4_LOCKED.", delay: 150 },
 ];
 
 const GlobalSafetyHeader = () => (
@@ -227,89 +227,112 @@ const ProtocolExecutionView: React.FC<{
   );
 };
 
-const ProfileModule: React.FC<{ uid: string; profile: UserProfile; onUpdate: (p: UserProfile) => void; onEditOpen: () => void }> = ({ uid, profile, onUpdate, onEditOpen }) => {
+const ProfileModule: React.FC<{ uid: string; profile: UserProfile; onUpdate: (p: UserProfile) => void; onEditOpen: () => void; onNavigate: (module: any) => void }> = ({ uid, profile, onUpdate, onEditOpen, onNavigate }) => {
   const history = StorageService.getHistory(uid);
   const vault = StorageService.getVaultRecords(uid);
   const lastDate = history[0] ? new Date(history[0].timestamp).toLocaleDateString() : 'NO_DATA';
   const avgConfidence = history.length > 0 ? Math.round(history.reduce((a, b) => a + b.confidenceScore, 0) / history.length) : 0;
   
   return (
-    <div className="p-2 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-10 animate-in fade-in duration-500 overflow-y-auto">
-      <div className="lg:col-span-4 space-y-3 md:space-y-10">
-        <TacticalPanel title="USER_IDENTITY_PANEL">
-           <div className="flex items-center gap-4 md:gap-6 mb-4 md:mb-8 border-b border-white/5 pb-4 md:pb-6">
-              <div className="w-14 h-14 md:w-20 md:h-20 bg-tactical-accent/10 border-2 border-tactical-accent/30 flex items-center justify-center relative overflow-hidden flex-shrink-0">
-                 { (profile as any).photoURL ? (
-                    <img src={(profile as any).photoURL} className="w-full h-full object-cover" />
-                 ) : (
-                    <User size={24} className="md:w-8 md:h-8 text-tactical-accent" />
-                 )}
-                 <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 md:w-4 md:h-4 bg-tactical-accent shadow-[0_0_10px_#00ff41] flex items-center justify-center">
-                    <ShieldCheck size={8} className="md:w-2.5 md:h-2.5 text-black" />
-                 </div>
-              </div>
-              <div className="space-y-0.5 md:space-y-1 min-w-0">
-                 <div className="text-[11px] md:text-[14px] font-black text-white uppercase tracking-widest truncate">{(profile as any).displayName || 'OPERATIVE_BETA'}</div>
-                 <div className="text-[7px] md:text-[10px] text-tactical-accent font-mono truncate">ID: {uid.slice(0, 8).toUpperCase()}</div>
-              </div>
-           </div>
-           <div className="space-y-3 md:space-y-4">
-              {[
-                { label: 'AGE_VAL', val: profile.age },
-                { label: 'SKIN_TYPE', val: profile.skinType.toUpperCase() },
-                { label: 'ENV_SYNTAX', val: profile.environment.toUpperCase() },
-                { label: 'SLEEP_FREQ', val: `${profile.sleepAvg}h/avg` },
-                { label: 'LAST_AUDIT', val: lastDate },
-              ].map(item => (
-                <div key={item.label} className="flex justify-between border-b border-white/5 pb-1.5 md:pb-2">
-                   <span className="text-[7px] md:text-[8px] text-tactical-dim font-black uppercase tracking-tighter">{item.label}</span>
-                   <span className="text-[8px] md:text-[9px] text-white font-mono font-bold tracking-widest">{item.val}</span>
-                </div>
-              ))}
-           </div>
-           <HoloButton className="w-full mt-6 md:mt-10 py-3 md:py-4 border-tactical-accent/40 text-[8px] md:text-[9px]" onClick={onEditOpen}>
-             <Edit3 size={12} className="mr-2 md:mr-3" /> EDIT_USER_PARAMETERS
-           </HoloButton>
-        </TacticalPanel>
+    <div className="p-2 md:p-8 flex flex-col gap-3 md:gap-10 animate-in fade-in duration-500 overflow-y-auto">
+      {/* Mobile-only Guidance Header */}
+      <div className="lg:hidden flex flex-col gap-2 p-3 bg-tactical-accent/5 border border-tactical-accent/20 rounded-sm">
+         <div className="flex items-center gap-2 text-tactical-accent text-[8px] font-bold tracking-widest uppercase mb-1">
+           <Zap size={10} className="animate-pulse" /> OPERATIONAL_QUICK_START
+         </div>
+         <div className="grid grid-cols-2 gap-2">
+            <button 
+              onClick={() => onNavigate('CONSOLE')}
+              className="flex items-center gap-2 p-2 bg-black/40 border border-white/10 text-[7px] text-white font-black uppercase tracking-wider"
+            >
+              <CpuIcon size={10} /> START_NEW_AUDIT
+            </button>
+            <button 
+              onClick={() => onNavigate('VAULT')}
+              className="flex items-center gap-2 p-2 bg-black/40 border border-white/10 text-[7px] text-white font-black uppercase tracking-wider"
+            >
+              <Database size={10} /> VIEW_HISTORY
+            </button>
+         </div>
       </div>
 
-      <div className="lg:col-span-8 space-y-3 md:space-y-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10">
-           <TacticalPanel title="BASELINE_METRICS">
-              <div className="space-y-6 md:space-y-8 py-1 md:py-2">
-                 <SegmentedBar label="AVG_ZONE_RISK" value={72} color="bg-orange-500" />
-                 <SegmentedBar label="AGGREGATED_CONF" value={avgConfidence} />
-                 <div className="grid grid-cols-2 gap-3 md:gap-4">
-                    <div className="p-3 md:p-4 bg-white/5 border border-white/10">
-                       <div className="text-[6px] md:text-[7px] text-tactical-dim font-black uppercase mb-0.5 md:mb-1">PROTO_STATUS</div>
-                       <div className="text-[9px] md:text-[10px] text-tactical-accent font-black uppercase tracking-widest">STABLE</div>
-                    </div>
-                    <div className="p-3 md:p-4 bg-white/5 border border-white/10">
-                       <div className="text-[6px] md:text-[7px] text-tactical-dim font-black uppercase mb-0.5 md:mb-1">SAFETY_LOCK</div>
-                       <div className="text-[9px] md:text-[10px] text-blue-400 font-black uppercase tracking-widest">ACTIVE</div>
-                    </div>
-                 </div>
-              </div>
-           </TacticalPanel>
-           
-           <TacticalPanel title="ACTIVITY_SUMMARY">
-              <div className="space-y-3 md:space-y-6">
-                 {[
-                   { label: 'TOTAL_CV_SCANS', val: history.length, icon: <Camera size={14}/> },
-                   { label: 'VAULT_RECORDS', val: vault.length, icon: <Database size={14}/> },
-                   { label: 'ADHERENCE_STREAK', val: '4_DAYS', icon: <TrendingUp size={14}/> },
-                   { label: 'LAST_SIM_REPLAY', val: lastDate, icon: <HistoryIcon size={14}/> },
-                 ].map(item => (
-                   <div key={item.label} className="flex items-center gap-2 md:gap-4 bg-black/40 p-2 md:p-3 border border-white/5">
-                      <div className="text-tactical-dim transition-colors scale-75 md:scale-100">{item.icon}</div>
-                      <div className="flex-1 flex justify-between">
-                         <span className="text-[7px] md:text-[8px] text-tactical-dim font-black uppercase tracking-widest leading-none">{item.label}</span>
-                         <span className="text-[9px] md:text-[10px] text-white font-mono font-bold leading-none">{item.val}</span>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-10">
+        <div className="lg:col-span-4 space-y-3 md:space-y-10">
+          <TacticalPanel title="USER_IDENTITY_PANEL">
+             <div className="flex items-center gap-4 md:gap-6 mb-4 md:mb-8 border-b border-white/5 pb-4 md:pb-6">
+                <div className="w-14 h-14 md:w-20 md:h-20 bg-tactical-accent/10 border-2 border-tactical-accent/30 flex items-center justify-center relative overflow-hidden flex-shrink-0">
+                   { (profile as any).photoURL ? (
+                      <img src={(profile as any).photoURL} className="w-full h-full object-cover" />
+                   ) : (
+                      <User size={24} className="md:w-8 md:h-8 text-tactical-accent" />
+                   )}
+                   <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 md:w-4 md:h-4 bg-tactical-accent shadow-[0_0_10px_#00ff41] flex items-center justify-center">
+                      <ShieldCheck size={8} className="md:w-2.5 md:h-2.5 text-black" />
+                   </div>
+                </div>
+                <div className="space-y-0.5 md:space-y-1 min-w-0">
+                   <div className="text-[11px] md:text-[14px] font-black text-white uppercase tracking-widest truncate">{(profile as any).displayName || 'OPERATIVE_BETA'}</div>
+                   <div className="text-[7px] md:text-[10px] text-tactical-accent font-mono truncate">ID: {uid.slice(0, 8).toUpperCase()}</div>
+                </div>
+             </div>
+             <div className="space-y-3 md:space-y-4">
+                {[
+                  { label: 'AGE_VAL', val: profile.age },
+                  { label: 'SKIN_TYPE', val: profile.skinType.toUpperCase() },
+                  { label: 'ENV_SYNTAX', val: profile.environment.toUpperCase() },
+                  { label: 'SLEEP_FREQ', val: `${profile.sleepAvg}h/avg` },
+                  { label: 'LAST_AUDIT', val: lastDate },
+                ].map(item => (
+                  <div key={item.label} className="flex justify-between border-b border-white/5 pb-1.5 md:pb-2">
+                     <span className="text-[7px] md:text-[8px] text-tactical-dim font-black uppercase tracking-tighter">{item.label}</span>
+                     <span className="text-[8px] md:text-[9px] text-white font-mono font-bold tracking-widest">{item.val}</span>
+                  </div>
+                ))}
+             </div>
+             <HoloButton className="w-full mt-6 md:mt-10 py-3 md:py-4 border-tactical-accent/40 text-[8px] md:text-[9px]" onClick={onEditOpen}>
+               <Edit3 size={12} className="mr-2 md:mr-3" /> EDIT_USER_PARAMETERS
+             </HoloButton>
+          </TacticalPanel>
+        </div>
+
+        <div className="lg:col-span-8 space-y-3 md:space-y-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-10">
+             <TacticalPanel title="BASELINE_METRICS">
+                <div className="space-y-6 md:space-y-8 py-1 md:py-2">
+                   <SegmentedBar label="AVG_ZONE_RISK" value={72} color="bg-orange-500" />
+                   <SegmentedBar label="AGGREGATED_CONF" value={avgConfidence} />
+                   <div className="grid grid-cols-2 gap-3 md:gap-4">
+                      <div className="p-3 md:p-4 bg-white/5 border border-white/10">
+                         <div className="text-[6px] md:text-[7px] text-tactical-dim font-black uppercase mb-0.5 md:mb-1">PROTO_STATUS</div>
+                         <div className="text-[9px] md:text-[10px] text-tactical-accent font-black uppercase tracking-widest">STABLE</div>
+                      </div>
+                      <div className="p-3 md:p-4 bg-white/5 border border-white/10">
+                         <div className="text-[6px] md:text-[7px] text-tactical-dim font-black uppercase mb-0.5 md:mb-1">SAFETY_LOCK</div>
+                         <div className="text-[9px] md:text-[10px] text-blue-400 font-black uppercase tracking-widest">ACTIVE</div>
                       </div>
                    </div>
-                 ))}
-              </div>
-           </TacticalPanel>
+                </div>
+             </TacticalPanel>
+             
+             <TacticalPanel title="ACTIVITY_SUMMARY">
+                <div className="space-y-3 md:space-y-6">
+                   {[
+                     { label: 'TOTAL_CV_SCANS', val: history.length, icon: <Camera size={14}/> },
+                     { label: 'VAULT_RECORDS', val: vault.length, icon: <Database size={14}/> },
+                     { label: 'ADHERENCE_STREAK', val: '4_DAYS', icon: <TrendingUp size={14}/> },
+                     { label: 'LAST_SIM_REPLAY', val: lastDate, icon: <HistoryIcon size={14}/> },
+                   ].map(item => (
+                     <div key={item.label} className="flex items-center gap-2 md:gap-4 bg-black/40 p-2 md:p-3 border border-white/5">
+                        <div className="text-tactical-dim transition-colors scale-75 md:scale-100">{item.icon}</div>
+                        <div className="flex-1 flex justify-between">
+                           <span className="text-[7px] md:text-[8px] text-tactical-dim font-black uppercase tracking-widest leading-none">{item.label}</span>
+                           <span className="text-[9px] md:text-[10px] text-white font-mono font-bold leading-none">{item.val}</span>
+                        </div>
+                     </div>
+                   ))}
+                </div>
+             </TacticalPanel>
+          </div>
         </div>
       </div>
     </div>
@@ -963,20 +986,26 @@ const App: React.FC = () => {
                 <span className="font-black tracking-[0.1em] md:tracking-[0.6em] text-[8px] md:text-sm uppercase font-mono neon-text truncate max-w-[80px] md:max-w-none">SKINOPS // CONSOLE</span>
               </div>
               
-              <nav className="flex items-center gap-1 md:gap-3 bg-white/5 border border-white/10 p-1 rounded-sm">
+              <nav className="flex items-center gap-1 md:gap-3 bg-white/5 border border-white/10 p-1 rounded-sm relative overflow-x-auto custom-scrollbar no-scrollbar">
                  {[
-                   { id: 'CONSOLE', label: 'CONSOLE', icon: <Terminal size={12}/> },
-                   { id: 'PROFILE', label: 'PROFILE', icon: <User size={12}/> },
-                   { id: 'PROTOCOL', label: 'EXECUTION', icon: <HeartPulse size={12}/> },
-                   { id: 'VAULT', label: 'CASE_VAULT', icon: <Database size={12}/> }
+                   { id: 'CONSOLE', label: 'CONSOLE', icon: <Terminal size={12}/>, nudge: !assessment },
+                   { id: 'PROFILE', label: 'PROFILE', icon: <User size={12}/>, nudge: false },
+                   { id: 'PROTOCOL', label: 'EXECUTION', icon: <HeartPulse size={12}/>, nudge: !!assessment },
+                   { id: 'VAULT', label: 'CASE_VAULT', icon: <Database size={12}/>, nudge: false }
                  ].map(m => (
                    <button 
                     key={m.id} 
                     onClick={() => setActiveModule(m.id as any)}
-                    className={`flex items-center gap-1 md:gap-2 px-2 py-1 md:px-4 md:py-1.5 text-[6px] md:text-[8px] font-black tracking-widest transition-all border ${activeModule === m.id ? 'border-tactical-accent text-tactical-accent bg-tactical-accent/10' : 'border-transparent text-tactical-dim hover:text-white hover:bg-white/5'}`}
+                    className={`relative flex items-center gap-1 md:gap-2 px-2.5 py-1.5 md:px-4 md:py-1.5 text-[7px] md:text-[8px] font-black tracking-widest transition-all border shrink-0 ${activeModule === m.id ? 'border-tactical-accent text-tactical-accent bg-tactical-accent/10 shadow-[0_0_10px_rgba(0,255,65,0.1)]' : 'border-transparent text-tactical-dim hover:text-white hover:bg-white/5'}`}
                    >
                      <span className="hidden sm:inline">{m.icon}</span>
                      <span className="truncate">{m.label}</span>
+                     {m.nudge && activeModule !== m.id && (
+                       <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-tactical-accent opacity-75"></span>
+                         <span className="relative inline-flex rounded-full h-2 w-2 bg-tactical-accent"></span>
+                       </span>
+                     )}
                    </button>
                  ))}
               </nav>
@@ -1063,11 +1092,22 @@ const App: React.FC = () => {
                         <>
                           {(phase === 'IDLE' || phase === 'CAPTURE') && (
                             <div className={`space-y-3 md:space-y-4 transition-all duration-500 ${assessment ? 'opacity-20 pointer-events-none' : 'opacity-100'}`}>
-                              <div className="aspect-video bg-black/40 border border-tactical-border flex flex-col items-center justify-center gap-2 md:gap-4 text-tactical-dim group hover:border-tactical-accent/40 transition-all cursor-pointer" onClick={() => !assessment && setIsCameraOpen(true)}>
+                              <div className="flex justify-between items-center mb-1">
+                                <span className="text-[6px] md:text-[8px] font-black text-tactical-accent uppercase tracking-widest font-mono">PHASE_01: CAPTURE</span>
+                                <span className="text-[6px] md:text-[8px] font-black text-tactical-accent bg-tactical-accent/10 px-1 border border-tactical-accent/30 animate-pulse">REQUIRED</span>
+                              </div>
+                              <div className="aspect-video bg-black/40 border border-tactical-border flex flex-col items-center justify-center gap-2 md:gap-4 text-tactical-dim group hover:border-tactical-accent/40 transition-all cursor-pointer relative" onClick={() => !assessment && setIsCameraOpen(true)}>
+                                <div className="absolute top-2 left-2 w-2 h-2 border-t border-l border-tactical-dim opacity-30"></div>
+                                <div className="absolute bottom-2 right-2 w-2 h-2 border-b border-r border-tactical-dim opacity-30"></div>
                                 <Camera size={20} className="md:w-8 md:h-8 group-hover:text-tactical-accent transition-colors" />
                                 <span className="text-[7px] md:text-[9px] font-mono tracking-widest uppercase text-center px-4">AWAITING_BIO_CAPTURE...</span>
                               </div>
-                              <HoloButton onClick={() => !assessment && setIsCameraOpen(true)} className="w-full py-3 md:py-5 border-tactical-accent text-[9px] md:text-[10px]"><Maximize2 size={12} className="mr-2 md:mr-4 md:w-4 md:h-4" /> ACTIVATE_SCANNER</HoloButton>
+                              <HoloButton 
+                                onClick={() => !assessment && setIsCameraOpen(true)} 
+                                className={`w-full py-3 md:py-5 border-tactical-accent text-[9px] md:text-[10px] ${!assessment && phase === 'IDLE' ? 'shadow-[0_0_15px_#00ff4133] animate-pulse' : ''}`}
+                              >
+                                <Maximize2 size={12} className="mr-2 md:mr-4 md:w-4 md:h-4" /> ACTIVATE_SCANNER
+                              </HoloButton>
                             </div>
                           )}
                           {capturedImage && (
@@ -1081,17 +1121,27 @@ const App: React.FC = () => {
 
                               {(phase === 'SIGNALS_LOCKED' || phase === 'INTERROGATION' || phase === 'READY') && !interrogationFinished && (
                                 <div className={`space-y-3 animate-in fade-in duration-500 transition-opacity ${assessment ? 'opacity-20 pointer-events-none' : 'opacity-100'}`}>
-                                  <div className="flex items-center gap-2 text-tactical-accent text-[7px] md:text-[9px] font-mono font-black uppercase tracking-widest">
+                                  <div className="flex justify-between items-center mb-1">
+                                    <span className="text-[6px] md:text-[8px] font-black text-tactical-accent uppercase tracking-widest font-mono">PHASE_02: PROBE</span>
+                                    <span className="text-[6px] md:text-[8px] font-black text-tactical-accent bg-tactical-accent/10 px-1 border border-tactical-accent/30 animate-pulse">ACTION_REQUIRED</span>
+                                  </div>
+                                  <div className="flex items-center gap-2 text-tactical-accent text-[7px] md:text-[9px] font-mono font-black uppercase tracking-widest mb-1">
                                     <Zap size={10} className="md:w-3 md:h-3 animate-pulse" /> UPLINK_SYNC_ACTIVE
                                   </div>
-                                  <HoloButton onClick={() => !assessment && startInterrogation()} className="w-full py-3 md:py-5 border-tactical-accent bg-tactical-accent/5 text-[9px] md:text-[10px]">
+                                  <HoloButton onClick={() => !assessment && startInterrogation()} className="w-full py-3 md:py-5 border-tactical-accent bg-tactical-accent/5 text-[9px] md:text-[10px] shadow-[0_0_15px_#00ff4133]">
                                     {chatHistory.length > 0 ? <RefreshCw size={12} className="mr-2 md:mr-4" /> : <MessageSquare size={12} className="mr-2 md:mr-4" />}
                                     {chatHistory.length > 0 ? 'RESUME_PROBE' : 'START_PROBE'}
                                   </HoloButton>
                                 </div>
                               )}
                               {phase === 'READY' && (
-                                <HoloButton onClick={handleRunAssessment} className="w-full py-4 md:py-6 text-white border-white bg-white/10 text-[9px] md:text-[10px]"><Database size={12} className="mr-2 md:mr-4" /> COMPILE_DIAGNOSIS</HoloButton>
+                                <div className={`space-y-3 animate-in fade-in duration-500 ${assessment ? 'opacity-20 pointer-events-none' : 'opacity-100'}`}>
+                                   <div className="flex justify-between items-center mb-1">
+                                     <span className="text-[6px] md:text-[8px] font-black text-white uppercase tracking-widest font-mono">PHASE_03: SYNTHESIS</span>
+                                     <span className="text-[6px] md:text-[8px] font-black text-white bg-white/10 px-1 border border-white/30 animate-pulse">FINAL_GEN</span>
+                                   </div>
+                                   <HoloButton onClick={handleRunAssessment} className="w-full py-4 md:py-6 text-white border-white bg-white/10 text-[9px] md:text-[10px] shadow-[0_0_20px_rgba(255,255,255,0.1)]"><Database size={12} className="mr-2 md:mr-4" /> COMPILE_DIAGNOSIS</HoloButton>
+                                </div>
                               )}
                             </div>
                           )}
@@ -1186,6 +1236,15 @@ const App: React.FC = () => {
                         </div>
 
                         <div className="pt-4 space-y-3">
+                           <HoloButton 
+                              onClick={() => {
+                                setActiveModule('PROTOCOL');
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }} 
+                              className="w-full py-4 border-tactical-accent bg-tactical-accent text-black font-black animate-pulse shadow-[0_0_20px_rgba(0,255,65,0.4)]"
+                           >
+                              <HeartPulse size={16} className="mr-3" /> ENGAGE_TREATMENT_PROTOCOL
+                           </HoloButton>
                            <HoloButton onClick={() => downloadReportPDF({ 
                              assessment, 
                              id: crypto.randomUUID(), 
@@ -1283,7 +1342,7 @@ const App: React.FC = () => {
             )}
 
             {activeModule === 'PROFILE' && (
-               <ProfileModule uid={user!.uid} profile={profile} onUpdate={setProfile} onEditOpen={() => setIsEditingProfile(true)} />
+               <ProfileModule uid={user!.uid} profile={profile} onUpdate={setProfile} onEditOpen={() => setIsEditingProfile(true)} onNavigate={setActiveModule} />
             )}
 
             {activeModule === 'PROTOCOL' && (

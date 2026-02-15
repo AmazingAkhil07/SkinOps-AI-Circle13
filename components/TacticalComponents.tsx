@@ -303,28 +303,28 @@ export const TimelineStrip: React.FC<{
   activeIndex: number, 
   onSelect: (i: number) => void 
 }> = ({ items, activeIndex, onSelect }) => (
-  <div className="flex gap-3 md:gap-4 overflow-x-auto custom-scrollbar py-3 md:py-4 px-2 bg-black/40 border-t border-tactical-border">
+  <div className="flex gap-2 md:gap-4 overflow-x-auto custom-scrollbar py-2 md:py-4 px-2 bg-black/40 border-t border-tactical-border/30">
     {items.map((item, i) => (
       <button
         key={i}
         onClick={() => onSelect(i)}
-        className={`shrink-0 flex flex-col gap-1 md:gap-2 p-2 md:p-3 border transition-all duration-300 min-w-[110px] md:min-w-[140px] text-left group ${
+        className={`shrink-0 flex flex-col gap-1 md:gap-2 p-2 md:p-3 border transition-all duration-300 min-w-[100px] md:min-w-[140px] text-left group ${
           activeIndex === i ? 'border-tactical-accent bg-tactical-accent/10 shadow-[0_0_15px_rgba(0,255,65,0.1)]' : 'border-tactical-border bg-black/40 opacity-40 hover:opacity-100'
         }`}
       >
-        <div className="flex justify-between items-center text-[7px] md:text-[8px] font-black tracking-widest uppercase">
+        <div className="flex justify-between items-center text-[6px] md:text-[8px] font-black tracking-widest uppercase">
           <span className="text-tactical-dim font-mono">{new Date(item.timestamp).toLocaleDateString()}</span>
-          <History size={8} className={`md:w-2.5 md:h-2.5 ${activeIndex === i ? 'text-tactical-accent' : 'text-tactical-dim'}`} />
+          <History size={7} className={`md:w-2.5 md:h-2.5 ${activeIndex === i ? 'text-tactical-accent' : 'text-tactical-dim'}`} />
         </div>
-        <div className={`text-[8px] md:text-[9px] font-black uppercase truncate font-mono ${activeIndex === i ? 'text-white' : 'text-slate-500'}`}>
+        <div className={`text-[7px] md:text-[9px] font-black uppercase truncate font-mono ${activeIndex === i ? 'text-white' : 'text-slate-500'}`}>
           CONF: {item.confidenceScore}%
         </div>
-        <div className="text-[7px] md:text-[8px] opacity-40 truncate">{item.routine?.[0]?.productType || 'RECOVERY_PATH'}</div>
+        <div className="text-[6px] md:text-[8px] opacity-40 truncate font-mono italic">{item.diagnosis || 'RECOVERY_PATH'}</div>
       </button>
     ))}
     {items.length === 0 && (
-      <div className="flex items-center gap-2 md:gap-4 text-[8px] md:text-[10px] font-mono text-tactical-dim uppercase tracking-[0.2em] md:tracking-[0.4em] py-2 md:py-4">
-        <Clock size={12} className="md:w-3.5 md:h-3.5 animate-pulse" /> NO_HISTORICAL_RECORDS
+      <div className="flex items-center gap-2 md:gap-4 text-[7px] md:text-[10px] font-mono text-tactical-dim uppercase tracking-[0.1em] md:tracking-[0.4em] py-2 md:py-4 px-4 w-full justify-center">
+        <Clock size={10} className="md:w-3.5 md:h-3.5 animate-pulse" /> NO_HISTORICAL_RECORDS_LOCATED
       </div>
     )}
   </div>
